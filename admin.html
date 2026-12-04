@@ -471,6 +471,11 @@
     function formatJamWIB(val) {
       if (!val || val === '-') return '-';
       const str = String(val).trim();
+      const matchDateStr = str.match(/1899\s+(\d{1,2}:\d{2})/);
+      if (matchDateStr) {
+        const [h, m] = matchDateStr[1].split(':');
+        return `${h.padStart(2, '0')}:${m}`;
+      }
       if (str.includes('T') && str.endsWith('Z')) {
         const d = new Date(str);
         if (!isNaN(d.getTime())) {
@@ -483,7 +488,8 @@
         }
       }
       if (/^\d{1,2}[:.]\d{2}/.test(str)) {
-        return str.replace('.', ':').slice(0, 5);
+        const [h, m] = str.replace('.', ':').slice(0, 5).split(':');
+        return `${h.padStart(2, '0')}:${m}`;
       }
       return str;
     }
