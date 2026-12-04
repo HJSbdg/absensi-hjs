@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Absensi Personel HJS - MBU Bojong Soang</title>
+  <title>Absensi Personel HJS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -19,8 +19,8 @@
         PT Hasna Jaya Sejahtera
       </div>
       <h1 class="text-xl font-extrabold tracking-tight">ABSENSI PERSONEL HJS</h1>
-      <p class="text-blue-200 text-xs mt-0.5">Penempatan: MBU Bojong Soang</p>
-      
+      <p id="headerSubLocation" class="text-blue-200 text-xs mt-0.5">Penempatan: MBU Bojong Soang (Bandung)</p>
+
       <!-- Jam Live -->
       <div class="mt-4 bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl py-2.5 px-4">
         <div id="liveDate" class="text-xs text-blue-100 font-medium">Memuat tanggal...</div>
@@ -32,15 +32,25 @@
   <!-- Main Card -->
   <main class="max-w-md w-full mx-auto px-4 py-6 flex-1">
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
-      
-      <!-- Status Koneksi -->
-      <div id="syncBadge" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs">
-        <span class="text-slate-600 font-medium" id="syncText">Memuat daftar personel...</span>
-        <button onclick="loadPersonel()" class="text-blue-600 font-semibold hover:underline">Refresh</button>
+
+      <!-- Dropdown Cabang & Status Koneksi -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-blue-50/80 border border-blue-200 rounded-xl px-3.5 py-2">
+          <label for="selectCabang" class="text-xs font-bold text-blue-950">Wilayah / Cabang:</label>
+          <select id="selectCabang" onchange="onCabangChange()" class="bg-white border border-blue-300 text-blue-950 text-xs font-extrabold rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-blue-600">
+            <option value="bandung">Bandung (MBU Bojong Soang)</option>
+            <option value="banten">Banten</option>
+          </select>
+        </div>
+
+        <div id="syncBadge" class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs">
+          <span class="text-slate-600 font-medium" id="syncText">Memuat daftar personel...</span>
+          <button onclick="loadPersonel()" class="text-blue-600 font-semibold hover:underline">Refresh</button>
+        </div>
       </div>
 
       <!-- ==================== MODE 1: FORM ABSEN MASUK ==================== -->
-      <div id="formMasukBox" class="space-y-5">
+      <div id="formMasukBox" class="space-y-4">
         <!-- Pilih Nama -->
         <div>
           <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">1. Pilih Nama Anda</label>
@@ -49,9 +59,23 @@
           </select>
         </div>
 
+        <!-- Pilih Area Kerja -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">2. Pilih Area Kerja</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="pilihArea('BONELES')" id="btnAreaBoneles" class="area-btn py-2.5 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-sm font-extrabold text-indigo-800 transition">
+              BONELES
+            </button>
+            <button type="button" onclick="pilihArea('PACKING AU')" id="btnAreaPacking" class="area-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 text-sm font-extrabold text-slate-600 hover:border-indigo-500 transition">
+              PACKING AU
+            </button>
+          </div>
+          <input type="hidden" id="selectedArea" value="BONELES">
+        </div>
+
         <!-- Pilih Shift -->
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">2. Pilih Shift Kerja</label>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">3. Pilih Shift Kerja</label>
           <div class="grid grid-cols-3 gap-2.5">
             <button type="button" onclick="pilihShift('Shift 1')" id="btnShift1" class="shift-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 text-sm font-bold text-slate-600 hover:border-blue-500 transition">
               Shift 1
@@ -90,7 +114,10 @@
               <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
               Sedang Bertugas
             </span>
-            <span id="sessionShiftBadge" class="text-xs font-bold text-emerald-900 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">Shift -</span>
+            <div class="flex items-center gap-1.5">
+              <span id="sessionAreaBadge" class="text-[11px] font-extrabold text-indigo-900 bg-indigo-100 px-2 py-1 rounded-lg border border-indigo-200">BONELES</span>
+              <span id="sessionShiftBadge" class="text-xs font-bold text-emerald-900 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">Shift -</span>
+            </div>
           </div>
 
           <div>
@@ -135,14 +162,15 @@
   </main>
 
   <footer class="text-center py-4 text-[11px] text-slate-400">
-    &copy; 2026 PT Hasna Jaya Sejahtera &bull; Sistem Rekap MBU Bojong Soang
+    &copy; 2026 PT Hasna Jaya Sejahtera &bull; Sistem Rekap Absensi
   </footer>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5T5r0YkdpxHjZ8YbzvnmIDPXVbvwVyh_mHaCS_HzJoDqP-ZwIOkENnk0-cSkNZ-Ri/exec';
-    const MIN_WORK_MS = 6 * 60 * 60 * 1000; // Limit minimal 6 jam
-    const MAX_SESSION_MS = 24 * 60 * 60 * 1000; // Auto-reset jika sudah lewat 24 jam
-    const SESSION_KEY = 'hjs_active_shift_v1';
+    const MIN_WORK_MS = 6 * 60 * 60 * 1000;
+    const MAX_SESSION_MS = 24 * 60 * 60 * 1000;
+    const CABANG_KEY = 'hjs_selected_cabang_v1';
+    const AREA_KEY = 'hjs_selected_area_v1';
 
     const FALLBACK_PERSONEL = [
       { id: 1, nama: 'Ramdan Iskandar' }, { id: 2, nama: 'Much Rizki Firdaus' },
@@ -159,9 +187,30 @@
       { id: 23, nama: 'Muhamad Azhar Assidik' }
     ];
 
+    let currentCabang = localStorage.getItem(CABANG_KEY) || 'bandung';
     let personelData = [];
     let cloudAbsensiCache = [];
     let isSubmitting = false;
+
+    function getSessionKey() {
+      return `hjs_active_shift_${currentCabang}_v1`;
+    }
+
+    function updateCabangHeader() {
+      document.getElementById('selectCabang').value = currentCabang;
+      document.getElementById('headerSubLocation').textContent = currentCabang === 'banten'
+        ? 'Penempatan: Wilayah Banten'
+        : 'Penempatan: MBU Bojong Soang (Bandung)';
+    }
+
+    function onCabangChange() {
+      currentCabang = document.getElementById('selectCabang').value;
+      localStorage.setItem(CABANG_KEY, currentCabang);
+      updateCabangHeader();
+      document.getElementById('alertBox').classList.add('hidden');
+      renderSessionUI();
+      loadPersonel();
+    }
 
     function normalizeTanggal(val) {
       let tgl = String(val || '').trim();
@@ -205,25 +254,20 @@
 
     function getCurrentHHMM() {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
 
     function getTodayISO() {
       const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
     function getActiveSession() {
       try {
-        const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+        const s = JSON.parse(localStorage.getItem(getSessionKey()));
         if (!s) return null;
         if (Date.now() - s.startTimestamp > MAX_SESSION_MS) {
-          localStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(getSessionKey());
           return null;
         }
         return s;
@@ -234,16 +278,13 @@
 
     function setActiveSession(sessionObj) {
       if (sessionObj) {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+        localStorage.setItem(getSessionKey(), JSON.stringify(sessionObj));
       } else {
-        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(getSessionKey());
       }
       renderSessionUI();
     }
 
-    // Sinkronisasi otomatis dengan Cloud:
-    // 1. Jika admin menghapus baris atau mengisi jamPulang di Google Sheets -> buka kunci otomatis
-    // 2. Jika personel sudah masuk hari ini (misal sebelum update halaman) dan belum pulang -> langsung masuk sesi aktif
     function reconcileSessionWithCloud(cloudAbsensi) {
       const session = getActiveSession();
       if (!session || !Array.isArray(cloudAbsensi)) return;
@@ -261,8 +302,6 @@
       }
     }
 
-    // Jika personel yang sudah absen masuk tadi siang memilih namanya di dropdown,
-    // otomatis aktifkan mode Sedang Bertugas agar tombol Absen Pulang muncul
     function cekStatusCloudByDropdown() {
       if (getActiveSession()) return;
       const select = document.getElementById('selectNama');
@@ -284,6 +323,7 @@
         setActiveSession({
           personelId: personelId,
           nama: openLog.nama || nama,
+          area: openLog.area || document.getElementById('selectedArea').value || 'BONELES',
           shift: openLog.shift || 'Shift 1',
           tanggal: today,
           jamMasuk: jamMasukClean,
@@ -307,6 +347,7 @@
       activeBox.classList.remove('hidden');
 
       document.getElementById('sessionNama').textContent = session.nama;
+      document.getElementById('sessionAreaBadge').textContent = session.area || 'BONELES';
       document.getElementById('sessionShiftBadge').textContent = session.shift;
       document.getElementById('sessionTanggal').textContent = session.tanggal;
       document.getElementById('sessionJamMasuk').textContent = `${session.jamMasuk} WIB`;
@@ -354,7 +395,7 @@
       const now = new Date();
       const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
       document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', options);
-      
+
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
       const ss = String(now.getSeconds()).padStart(2, '0');
@@ -362,12 +403,26 @@
       document.getElementById('displayJamMasuk').textContent = `${hh}:${mm}`;
 
       const session = getActiveSession();
-      if (session) {
-        updatePulangLockState(session);
-      }
+      if (session) updatePulangLockState(session);
     }
     setInterval(updateClock, 1000);
     updateClock();
+
+    function pilihArea(areaName) {
+      document.getElementById('selectedArea').value = areaName;
+      localStorage.setItem(AREA_KEY, areaName);
+      document.querySelectorAll('.area-btn').forEach(btn => {
+        btn.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-800');
+        btn.classList.add('border-slate-200', 'text-slate-600');
+      });
+      const activeBtn = areaName === 'PACKING AU'
+        ? document.getElementById('btnAreaPacking')
+        : document.getElementById('btnAreaBoneles');
+      if (activeBtn) {
+        activeBtn.classList.remove('border-slate-200', 'text-slate-600');
+        activeBtn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-800');
+      }
+    }
 
     function pilihShift(shiftName) {
       document.getElementById('selectedShift').value = shiftName;
@@ -385,24 +440,26 @@
 
     async function loadPersonel() {
       const syncText = document.getElementById('syncText');
-      syncText.textContent = 'Menghubungkan ke server HJS...';
+      syncText.textContent = `Menghubungkan ke server (${currentCabang.toUpperCase()})...`;
       try {
-        const res = await fetch(`${API_URL}?action=getAll`);
+        const res = await fetch(`${API_URL}?action=getAll&cabang=${encodeURIComponent(currentCabang)}`);
         const json = await res.json();
         if (json.status === 'ok') {
-          personelData = (json.personel && json.personel.length > 0) ? json.personel : FALLBACK_PERSONEL;
+          personelData = (json.personel && json.personel.length > 0)
+            ? json.personel
+            : (currentCabang === 'bandung' ? FALLBACK_PERSONEL : []);
           renderDropdown(personelData);
           cloudAbsensiCache = json.absensi || [];
           reconcileSessionWithCloud(cloudAbsensiCache);
           cekStatusCloudByDropdown();
-          syncText.textContent = `Terhubung (${personelData.length} personel aktif)`;
+          syncText.textContent = `Terhubung (${personelData.length} personel ${currentCabang.toUpperCase()})`;
         } else {
           throw new Error(json.message);
         }
       } catch (err) {
-        personelData = FALLBACK_PERSONEL;
+        personelData = currentCabang === 'bandung' ? FALLBACK_PERSONEL : [];
         renderDropdown(personelData);
-        syncText.textContent = 'Mode offline cadangan (daftar lokal)';
+        syncText.textContent = 'Mode offline cadangan';
       }
     }
 
@@ -436,6 +493,7 @@
       const select = document.getElementById('selectNama');
       const personelId = select.value;
       const nama = select.options[select.selectedIndex]?.getAttribute('data-nama') || '';
+      const area = document.getElementById('selectedArea').value || 'BONELES';
       const shift = document.getElementById('selectedShift').value;
       const jam = getCurrentHHMM();
       const tanggal = getTodayISO();
@@ -454,10 +512,13 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'submitAbsen',
+            cabang: currentCabang,
             data: {
+              cabang: currentCabang,
               tanggal: tanggal,
               personelId: personelId,
               nama: nama,
+              area: area,
               shift: shift,
               tipe: 'MASUK',
               jam: jam,
@@ -470,12 +531,13 @@
           setActiveSession({
             personelId: personelId,
             nama: nama,
+            area: area,
             shift: shift,
             tanggal: tanggal,
             jamMasuk: jam,
             startTimestamp: Date.now()
           });
-          showAlert('ok', `✅ ${nama} berhasil Absen Masuk (${shift}, Pukul ${jam} WIB). Silakan titipkan HP di Security.`);
+          showAlert('ok', `✅ ${nama} [${area}] berhasil Absen Masuk (${shift}, Pukul ${jam} WIB). Silakan titipkan HP di Security.`);
           loadPersonel();
         } else {
           showAlert('err', `⚠️ ${json.message}`);
@@ -510,10 +572,13 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'submitAbsen',
+            cabang: currentCabang,
             data: {
+              cabang: currentCabang,
               tanggal: session.tanggal,
               personelId: session.personelId,
               nama: session.nama,
+              area: session.area || 'BONELES',
               shift: session.shift,
               tipe: 'PULANG',
               jam: jamPulang,
@@ -539,6 +604,8 @@
       }
     }
 
+    updateCabangHeader();
+    pilihArea(localStorage.getItem(AREA_KEY) || 'BONELES');
     renderSessionUI();
     loadPersonel();
   </script>
