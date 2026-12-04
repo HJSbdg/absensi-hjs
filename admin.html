@@ -53,10 +53,10 @@
     <!-- Tab Navigasi -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 border-t border-white/10 pt-2">
       <button onclick="switchTab('personel')" id="tabBtnPersonel" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg bg-slate-100 text-blue-950">
-        1. Master Personel
+1. Master Personel
       </button>
       <button onclick="switchTab('invoice')" id="tabBtnInvoice" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white">
-        2. Rekap Upah Borongan & Invoice
+2. Rekap Upah Borongan & Invoice
       </button>
     </div>
   </header>
@@ -140,7 +140,7 @@
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Skema Perhitungan</label>
             <select id="skemaUpah" onchange="toggleSkemaUI(); renderRekap();" class="w-full border-2 border-blue-600 bg-blue-50/50 text-blue-950 rounded-lg px-3 py-2 text-sm font-bold">
-              <option value="BORONGAN" selected>Borongan (Per Ekor)</option>
+              <option value="BORONGAN" selected>Borongan (Output)</option>
               <option value="PER_JAM">Kontrak Per Jam</option>
             </select>
           </div>
@@ -172,14 +172,14 @@
 
           <!-- Input Tarif Borongan -->
           <div id="boxTarifEkor">
-            <label class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
-            <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934.00" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
+            <label id="lblTarifSatuan" class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
+            <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
           </div>
 
           <!-- Input Tarif Per Jam -->
           <div id="boxTarifJam" class="hidden">
             <label class="block text-xs font-bold text-slate-600 mb-1">Tarif / Jam (Rp)</label>
-            <input type="number" step="0.01" id="inputTarif" oninput="renderRekap()" placeholder="Contoh: 22697.1" class="w-full border border-blue-300 bg-blue-50/40 rounded-lg px-3 py-2 text-sm font-bold text-blue-900">
+            <input type="number" step="0.01" id="inputTarif" oninput="renderRekap()" placeholder="Contoh: 21824" class="w-full border border-blue-300 bg-blue-50/40 rounded-lg px-3 py-2 text-sm font-bold text-blue-900">
           </div>
         </div>
 
@@ -205,7 +205,7 @@
           </div>
           <div id="boxCatatanDoc">
             <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Rekonsiliasi PDF</label>
-            <input type="text" id="catatanDoc" value="Rekap absensi online sistem HJS. Angka productivity (ekor) mengacu laporan MBU." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
+            <input type="text" id="catatanDoc" value="Rekap absensi online sistem HJS. Angka productivity mengacu laporan MBU." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs">
           </div>
           <div class="flex items-end gap-2">
             <button onclick="syncFromCloud()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-lg whitespace-nowrap">
@@ -221,7 +221,7 @@
         </div>
       </div>
 
-      <!-- ==================== KONTEN MODE BORONGAN (PER EKOR) ==================== -->
+      <!-- ==================== KONTEN MODE BORONGAN (PER EKOR / KG) ==================== -->
       <div id="panelBorongan" class="space-y-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -249,17 +249,17 @@
               <h3 class="text-sm font-extrabold text-slate-800">1. Ringkasan Upah Borongan Harian (Input Productivity Manual)</h3>
               <span class="text-xs text-slate-500">Terpisah otomatis berdasarkan Area & Cabang yang dipilih</span>
             </div>
-            <button onclick="clearProductivityPeriod()" class="text-xs text-rose-600 hover:underline font-semibold">Reset Input Ekor Periode Ini</button>
+            <button id="btnResetProd" onclick="clearProductivityPeriod()" class="text-xs text-rose-600 hover:underline font-semibold">Reset Input Ekor Periode Ini</button>
           </div>
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-800 text-white text-xs uppercase">
                 <th class="py-2.5 px-3">Tanggal</th>
-                <th class="py-2.5 px-3 text-center">Productivity (Ekor)</th>
-                <th class="py-2.5 px-3 text-right">Tarif / Ekor</th>
+                <th id="thProdUnit" class="py-2.5 px-3 text-center">Productivity (Ekor)</th>
+                <th id="thTarifUnit" class="py-2.5 px-3 text-right">Tarif / Ekor</th>
                 <th class="py-2.5 px-3 text-right">Total Bayar Harian</th>
                 <th class="py-2.5 px-3 text-center">MP Hadir</th>
-                <th class="py-2.5 px-3 text-right">Upah / Orang</th>
+                <th class="py-2.5 px-3 text-right">Upah / Porsi Penuh</th>
                 <th class="py-2.5 px-3 text-center">Ket.</th>
               </tr>
             </thead>
@@ -271,7 +271,7 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
           <div class="px-4 py-3 border-b border-slate-200 bg-slate-50">
             <h3 class="text-sm font-extrabold text-slate-800">2. Rekap Total Upah per Karyawan</h3>
-            <span class="text-xs text-slate-500">Akumulasi otomatis dari pembagian upah harian berdasarkan tanggal kehadiran masing-masing personel</span>
+            <span class="text-xs text-slate-500">Akumulasi otomatis sesuai bobot kehadiran (100% penuh atau proporsional jam sakit/izin/pengganti)</span>
           </div>
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
@@ -279,7 +279,7 @@
                 <th class="py-2.5 px-3">No</th>
                 <th class="py-2.5 px-3">Nama Karyawan</th>
                 <th class="py-2.5 px-3 text-center">Area</th>
-                <th class="py-2.5 px-3 text-center">Hadir</th>
+                <th class="py-2.5 px-3 text-center">Hadir / Porsi</th>
                 <th class="py-2.5 px-3">Tanggal Kehadiran</th>
                 <th class="py-2.5 px-3 text-right">Total Upah (Rp)</th>
               </tr>
@@ -333,9 +333,11 @@
 
       <!-- Tabel 3: Rincian Log Absensi Harian -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-        <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-          <h3 class="text-sm font-extrabold text-slate-800">3. Rincian Kehadiran & Log Absensi Harian</h3>
-          <span class="text-xs text-slate-500">Data langsung dari Log_Absensi</span>
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap gap-2 justify-between items-center bg-slate-50">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">3. Rincian Kehadiran & Log Absensi Harian</h3>
+            <span class="text-xs text-slate-500">Kolom <b>Jam Sakit/Pengganti</b>: biarkan kosong jika hadir penuh (100%); isi angka jam (misal <code>3</code>) jika pulang awal/pengganti.</span>
+          </div>
         </div>
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
@@ -346,6 +348,7 @@
               <th class="py-2.5 px-3">Shift</th>
               <th class="py-2.5 px-3">Jam Masuk</th>
               <th class="py-2.5 px-3">Jam Keluar</th>
+              <th class="py-2.5 px-3 text-center" id="thLogKhusus">Jam Sakit/Pengganti</th>
               <th class="py-2.5 px-3 text-right" id="thLogNominal">Upah Borongan (Rp)</th>
               <th class="py-2.5 px-3 text-center">Hapus</th>
             </tr>
@@ -393,6 +396,12 @@
     const ADMIN_PIN = '1234';
     const CABANG_KEY = 'hjs_admin_cabang_v1';
 
+    // Tarif resmi SK Direksi MAS No. 007/SKD-C&B/MAS-HCSM/XI/2026 (efektif 26 Nov 2026)
+    const DEFAULT_TARIF_SK = {
+      bandung: { 'BONELES': 934, 'PACKING AU': 78, 'ALL': 934 },
+      banten:  { 'BONELES': 788, 'PACKING AU': 70, 'ALL': 788 }
+    };
+
     const INITIAL_PERSONEL = [
       { id: 1, nama: 'Ramdan Iskandar', alamat: 'Jl. Sukabakti', hp: '0851 8727 0749', rontgen: true },
       { id: 2, nama: 'Much Rizki Firdaus', alamat: 'Jl. Majalaya', hp: '0852 9569 5893', rontgen: true },
@@ -424,6 +433,25 @@
     let absensiList  = [];
     let productivityMap = JSON.parse(localStorage.getItem('hjs_productivity_v2')) || {};
 
+    function getUnitLabel() {
+      const area = document.getElementById('rekapArea').value;
+      return area === 'PACKING AU' ? 'Kg' : 'Ekor';
+    }
+
+    function applyDefaultTarifForSelection() {
+      const area = document.getElementById('rekapArea').value;
+      const def = (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][area]) || '';
+      document.getElementById('inputTarifEkor').value = def;
+    }
+
+    function updateUnitLabelsUI() {
+      const unit = getUnitLabel();
+      document.getElementById('lblTarifSatuan').textContent = `Tarif / ${unit} (Rp)`;
+      document.getElementById('thProdUnit').textContent = `Productivity (${unit})`;
+      document.getElementById('thTarifUnit').textContent = `Tarif / ${unit}`;
+      document.getElementById('btnResetProd').textContent = `Reset Input ${unit} Periode Ini`;
+    }
+
     function loadLocalForCabang() {
       const pKey = `hjs_personel_${currentCabang}_v5`;
       const aKey = `hjs_absensi_${currentCabang}_v5`;
@@ -451,6 +479,8 @@
       currentCabang = document.getElementById('adminCabang').value;
       localStorage.setItem(CABANG_KEY, currentCabang);
       updateCabangUI();
+      applyDefaultTarifForSelection();
+      updateUnitLabelsUI();
       loadLocalForCabang();
       renderPersonelTable();
       renderRekap();
@@ -466,6 +496,8 @@
       } else {
         document.getElementById('subAreaDoc').value = 'Boneless & Packing AU (Produksi RPA)';
       }
+      applyDefaultTarifForSelection();
+      updateUnitLabelsUI();
     }
 
     function formatJamWIB(val) {
@@ -492,6 +524,25 @@
         return `${h.padStart(2, '0')}:${m}`;
       }
       return str;
+    }
+
+    function calcDurasiJamClient(jamMasuk, jamPulang) {
+      const jm = formatJamWIB(jamMasuk);
+      const jp = formatJamWIB(jamPulang);
+      if (!jm || !jp || jm === '-' || jp === '-') return null;
+      const p1 = jm.split(':').map(Number);
+      const p2 = jp.split(':').map(Number);
+      if (p1.length < 2 || p2.length < 2 || isNaN(p1[0]) || isNaN(p2[0])) return null;
+      let mins = (p2[0] * 60 + (p2[1] || 0)) - (p1[0] * 60 + (p1[1] || 0));
+      if (mins <= 0) mins += 24 * 60;
+      return mins / 60;
+    }
+
+    function getMedianClient(arr) {
+      if (!arr.length) return 8;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     }
 
     const BULAN_INDO = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -552,21 +603,27 @@
               } else {
                 tgl = tgl.slice(0, 10);
               }
+              const jkRaw = a.jamKhusus !== undefined && a.jamKhusus !== null && String(a.jamKhusus).trim() !== ''
+                ? Number(String(a.jamKhusus).replace(',', '.'))
+                : '';
               return {
                 ...a,
                 tanggal: tgl,
                 jamMasuk: formatJamWIB(a.jamMasuk),
                 jamPulang: formatJamWIB(a.jamPulang),
                 durasi: Number(a.durasi) || 8,
-                area: String(a.area || 'BONELES').trim().toUpperCase()
+                area: String(a.area || 'BONELES').trim().toUpperCase(),
+                jamKhusus: (jkRaw !== '' && !isNaN(jkRaw) && jkRaw > 0) ? jkRaw : ''
               };
             });
           }
           if (Array.isArray(json.rekapHarian) && json.rekapHarian.length > 0) {
+            const activeArea = document.getElementById('rekapArea').value;
             json.rekapHarian.forEach(item => {
-              const key = `${currentCabang}__${item.area || 'BONELES'}__${item.tanggal}`;
+              const areaItem = item.area || 'BONELES';
+              const key = `${currentCabang}__${areaItem}__${item.tanggal}`;
               productivityMap[key] = { ekor: item.ekor, ket: item.ket || 'Online' };
-              if (item.tarif > 0 && !document.getElementById('inputTarifEkor').value) {
+              if (item.tarif > 0 && areaItem === activeArea && !document.getElementById('inputTarifEkor').value) {
                 document.getElementById('inputTarifEkor').value = item.tarif;
               }
             });
@@ -809,6 +866,7 @@
       if (!isBorongan) document.getElementById('boxFeePpn').classList.add('grid');
       else document.getElementById('boxFeePpn').classList.remove('grid');
 
+      document.getElementById('thLogKhusus').classList.toggle('hidden', !isBorongan);
       document.getElementById('thLogNominal').textContent = isBorongan ? 'Upah Borongan (Rp)' : 'Durasi (Jam)';
     }
 
@@ -873,6 +931,16 @@
       renderRekap();
     }
 
+    function editJamKhususLog(id, val) {
+      const item = absensiList.find(a => String(a.id) === String(id));
+      if (item) {
+        const clean = String(val || '').trim().replace(',', '.');
+        item.jamKhusus = (clean !== '' && !isNaN(Number(clean)) && Number(clean) > 0) ? Number(clean) : '';
+        saveLocal();
+        renderRekap();
+      }
+    }
+
     function computeBoronganData() {
       const logs = getFilteredAbsensi();
       const tarifRaw = document.getElementById('inputTarifEkor').value;
@@ -884,14 +952,45 @@
         byDate[log.tanggal].push(log);
       });
 
+      const logCalcMap = new Map();
       const sortedDates = Object.keys(byDate).sort();
+
       const dailyRows = sortedDates.map(tgl => {
         const dayLogs = byDate[tgl];
         const mp = dayLogs.length;
+
+        // Cari durasi patokan tim normal hari ini (yang jamKhusus-nya kosong)
+        const normalDurations = [];
+        dayLogs.forEach(l => {
+          if (l.jamKhusus === '' || l.jamKhusus === null || l.jamKhusus === undefined) {
+            const d = calcDurasiJamClient(l.jamMasuk, l.jamPulang);
+            if (d !== null && d > 0 && d <= 20) normalDurations.push(d);
+          }
+        });
+        const shiftBenchmark = normalDurations.length > 0 ? getMedianClient(normalDurations) : 8;
+
+        let totalWeight = 0;
+        dayLogs.forEach(l => {
+          let w = 1;
+          if (l.jamKhusus !== '' && l.jamKhusus !== null && l.jamKhusus !== undefined && Number(l.jamKhusus) > 0) {
+            w = Math.min(1, Number(l.jamKhusus) / shiftBenchmark);
+          }
+          totalWeight += w;
+          logCalcMap.set(l, { weight: w, benchmark: shiftBenchmark, upah: 0 });
+        });
+
         const saved = productivityMap[getProdKey(tgl)] || { ekor: '', ket: 'Online' };
         const ekorVal = saved.ekor !== '' && !isNaN(Number(saved.ekor)) ? Number(saved.ekor) : null;
         const totalBayar = (ekorVal !== null && tarifEkor > 0) ? ekorVal * tarifEkor : 0;
-        const upahPerOrang = mp > 0 ? totalBayar / mp : 0;
+        const upahPerOrang = totalWeight > 0 ? totalBayar / totalWeight : 0;
+
+        dayLogs.forEach(l => {
+          const info = logCalcMap.get(l);
+          info.upah = upahPerOrang * info.weight;
+        });
+
+        const hasPartial = dayLogs.some(l => l.jamKhusus !== '' && Number(l.jamKhusus) > 0);
+        const mpLabel = hasPartial ? `${mp} org (${totalWeight.toFixed(2)} porsi)` : `${mp} org`;
 
         return {
           tanggal: tgl,
@@ -901,6 +1000,9 @@
           tarifEkor,
           totalBayar,
           mp,
+          totalWeight,
+          mpLabel,
+          shiftBenchmark,
           upahPerOrang,
           ket: saved.ket || 'Online'
         };
@@ -913,18 +1015,22 @@
       logs.forEach(log => {
         const nama = log.nama;
         const logArea = String(log.area || 'BONELES').toUpperCase();
+        const info = logCalcMap.get(log) || { weight: 1, upah: 0 };
+
         if (!byPerson[nama]) {
-          byPerson[nama] = { nama, areas: [], hadir: 0, tanggalSet: [], totalUpah: 0 };
+          byPerson[nama] = { nama, areas: [], hadir: 0, totalBobot: 0, tanggalSet: [], totalUpah: 0 };
         }
         if (!byPerson[nama].areas.includes(logArea)) {
           byPerson[nama].areas.push(logArea);
         }
         byPerson[nama].hadir += 1;
+        byPerson[nama].totalBobot += info.weight;
         const dayNum = String(Number(log.tanggal.slice(8, 10)));
-        if (!byPerson[nama].tanggalSet.includes(dayNum)) {
-          byPerson[nama].tanggalSet.push(dayNum);
+        const dayTag = info.weight < 0.999 ? `${dayNum}(${Math.round(info.weight * 100)}%)` : dayNum;
+        if (!byPerson[nama].tanggalSet.includes(dayTag)) {
+          byPerson[nama].tanggalSet.push(dayTag);
         }
-        byPerson[nama].totalUpah += (dailyUpahMap[log.tanggal] || 0);
+        byPerson[nama].totalUpah += info.upah;
       });
 
       const karyawanRows = Object.values(byPerson).map(p => ({
@@ -943,6 +1049,7 @@
         dailyRows,
         karyawanRows,
         dailyUpahMap,
+        logCalcMap,
         totalEkor,
         grandTotal,
         totalHadir: logs.length,
@@ -961,10 +1068,11 @@
 
     function renderBoronganUI() {
       const data = computeBoronganData();
+      const unit = getUnitLabel();
 
       document.getElementById('borTotalHadir').textContent = `${data.totalHadir} Hadir (${data.totalPersonel} Org)`;
-      document.getElementById('borTotalEkor').textContent = data.totalEkor > 0 ? `${formatAngkaEkor(data.totalEkor)} Ekor` : 'Belum Diisi';
-      document.getElementById('borTarifLabel').textContent = data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / Ekor` : 'Belum Diisi';
+      document.getElementById('borTotalEkor').textContent = data.totalEkor > 0 ? `${formatAngkaEkor(data.totalEkor)} ${unit}` : 'Belum Diisi';
+      document.getElementById('borTarifLabel').textContent = data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi';
       document.getElementById('borGrandTotal').textContent = formatRupiahDec(data.grandTotal);
 
       const tbodyHarian = document.getElementById('tbodyBoronganHarian');
@@ -975,13 +1083,13 @@
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.tanggalLabel}</td>
             <td class="py-2 px-3 text-center">
-              <input type="number" step="0.0001" value="${r.ekorRaw}" placeholder="Kosong (isi manual)"
+              <input type="number" step="0.0001" value="${r.ekorRaw}" placeholder="Isi ${unit}"
                 onchange="updateProductivityInput('${r.tanggal}', 'ekor', this.value)"
                 class="w-36 text-center border border-amber-300 bg-amber-50/50 focus:bg-white focus:border-blue-600 rounded-lg px-2 py-1 font-mono font-bold text-slate-800 text-xs">
             </td>
             <td class="py-2.5 px-3 text-right font-mono text-slate-600">${r.tarifEkor > 0 ? formatRupiahDec(r.tarifEkor) : '-'}</td>
             <td class="py-2.5 px-3 text-right font-bold text-slate-800">${r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-'}</td>
-            <td class="py-2.5 px-3 text-center font-bold text-blue-800">${r.mp} org</td>
+            <td class="py-2.5 px-3 text-center font-bold text-blue-800">${r.mpLabel}</td>
             <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'}</td>
             <td class="py-2 px-3 text-center">
               <input type="text" value="${r.ket}"
@@ -1006,16 +1114,19 @@
       if (data.karyawanRows.length === 0) {
         tbodyKaryawan.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data karyawan pada periode ini.</td></tr>';
       } else {
-        tbodyKaryawan.innerHTML = data.karyawanRows.map((k, i) => `
+        tbodyKaryawan.innerHTML = data.karyawanRows.map((k, i) => {
+          const hasPartial = Math.abs(k.hadir - k.totalBobot) > 0.005;
+          const hadirText = hasPartial ? `${k.hadir}x (${k.totalBobot.toFixed(2)} porsi)` : `${k.hadir}x`;
+          return `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 text-slate-500 font-semibold">${i + 1}</td>
             <td class="py-2 px-3 font-bold text-slate-800">${k.nama}</td>
             <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-800">${k.areaLabel}</span></td>
-            <td class="py-2 px-3 text-center font-bold text-blue-800">${k.hadir}x</td>
+            <td class="py-2 px-3 text-center font-bold text-blue-800">${hadirText}</td>
             <td class="py-2 px-3 text-slate-600 text-xs">${k.tanggalSet.join(', ')}</td>
             <td class="py-2 px-3 text-right font-bold text-slate-900">${k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'}</td>
           </tr>
-        `).join('') + `
+        `}).join('') + `
           <tr class="bg-slate-800 text-white font-extrabold">
             <td colspan="3" class="py-2.5 px-3">GRAND TOTAL (${data.totalPersonel} PERSONEL)</td>
             <td class="py-2.5 px-3 text-center">${data.totalHadir}x</td>
@@ -1025,7 +1136,7 @@
         `;
       }
 
-      renderLogTableCommon(data.logs, true, data.dailyUpahMap);
+      renderLogTableCommon(data.logs, true, data.logCalcMap);
     }
 
     function renderPerJamUI() {
@@ -1078,32 +1189,45 @@
         `).join('');
       }
 
-      renderLogTableCommon(logs, false, {});
+      renderLogTableCommon(logs, false, new Map());
     }
 
-    function renderLogTableCommon(logs, isBorongan, dailyUpahMap) {
+    function renderLogTableCommon(logs, isBorongan, logCalcMap) {
       const tbodyLog = document.getElementById('tbodyLogHarian');
       if (logs.length === 0) {
-        tbodyLog.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Tidak ada log harian pada periode ini.</td></tr>';
+        tbodyLog.innerHTML = `<tr><td colspan="${isBorongan ? 9 : 8}" class="py-4 text-center text-slate-400">Tidak ada log harian pada periode ini.</td></tr>`;
         return;
       }
       tbodyLog.innerHTML = logs.map(log => {
-        const upahHariIni = dailyUpahMap[log.tanggal] || 0;
+        const calcInfo = logCalcMap.get(log) || { weight: 1, benchmark: 8, upah: 0 };
+        const isPartial = log.jamKhusus !== '' && log.jamKhusus !== null && log.jamKhusus !== undefined && Number(log.jamKhusus) > 0;
+        const pctLabel = Math.round(calcInfo.weight * 1000) / 10;
         const logArea = String(log.area || 'BONELES').toUpperCase();
         const badgeCls = logArea === 'PACKING AU'
           ? 'bg-purple-100 text-purple-800'
           : 'bg-indigo-100 text-indigo-800';
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="${isPartial ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50'}">
             <td class="py-2 px-3 font-mono text-xs whitespace-nowrap">${formatTanggalShort(log.tanggal)}</td>
             <td class="py-2 px-3 font-semibold">${log.nama}</td>
             <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${badgeCls}">${logArea}</span></td>
             <td class="py-2 px-3">${log.shift}</td>
             <td class="py-2 px-3 font-mono font-semibold text-slate-700">${formatJamWIB(log.jamMasuk)}</td>
             <td class="py-2 px-3 font-mono font-semibold text-slate-700">${formatJamWIB(log.jamPulang)}</td>
+            ${isBorongan ? `
+              <td class="py-2 px-3 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <input type="number" step="0.5" min="0" value="${isPartial ? log.jamKhusus : ''}" placeholder="Penuh"
+                    title="Kosongkan jika hadir penuh 100%. Isi angka jam kerja jika sakit/izin/pengganti."
+                    onchange="editJamKhususLog('${log.id}', this.value)"
+                    class="w-16 text-center border ${isPartial ? 'border-amber-500 bg-amber-100 text-amber-950 font-extrabold' : 'border-slate-300 bg-white text-slate-700'} rounded px-1.5 py-0.5 text-xs">
+                  <span class="text-[11px] font-bold ${isPartial ? 'text-amber-700' : 'text-emerald-700'}">${pctLabel}%</span>
+                </div>
+              </td>
+            ` : ''}
             <td class="py-2 px-3 text-right font-semibold text-slate-800">
               ${isBorongan
-                ? (upahHariIni > 0 ? formatRupiahDec(upahHariIni) : '-')
+                ? (calcInfo.upah > 0 ? formatRupiahDec(calcInfo.upah) : '-')
                 : `<input type="number" step="0.5" value="${log.durasi}" onchange="editDurasiLog('${log.id}', this.value)" class="w-16 text-center border border-slate-300 rounded px-1.5 py-0.5 font-bold text-blue-800">`
               }
             </td>
@@ -1140,6 +1264,7 @@
 
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
+      const unit = getUnitLabel();
       const periodeStr = getPeriodeLabel();
       const subArea = document.getElementById('subAreaDoc').value || 'Boneless (Produksi RPA)';
       const catatan = document.getElementById('catatanDoc').value || '';
@@ -1168,7 +1293,7 @@
           3: { cellWidth: 59 }
         },
         body: [
-          ['Sub Area', subArea, 'Tarif Borongan', data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / Ekor` : 'Belum Diisi'],
+          ['Sub Area', subArea, 'Tarif Borongan', data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi'],
           ['Entitas / Vendor', 'PT Hasna Jaya Sejahtera (HJS)', 'Total Kehadiran', `${data.totalHadir} Catatan Hadir (${data.totalPersonel} Personel)`],
           ['Sumber Data', 'Absensi Online HJS', 'Total Tagihan', formatRupiahDec(data.grandTotal)]
         ]
@@ -1193,7 +1318,7 @@
         r.ekorVal !== null ? formatAngkaEkor(r.ekorVal) : '-',
         r.tarifEkor > 0 ? formatRupiahDec(r.tarifEkor) : '-',
         r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-',
-        `${r.mp} org`,
+        r.mpLabel,
         r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-',
         r.ket
       ]);
@@ -1209,7 +1334,7 @@
 
       doc.autoTable({
         startY: curY + 4,
-        head: [['Tanggal', 'Productivity (Ekor)', 'Tarif / Ekor', 'Total Bayar Harian', 'MP Hadir', 'Upah / Orang', 'Ket.']],
+        head: [['Tanggal', `Productivity (${unit})`, `Tarif / ${unit}`, 'Total Bayar Harian', 'MP Hadir', 'Upah / Porsi', 'Ket.']],
         body: harianBody,
         styles: { fontSize: 7.8, cellPadding: 2 },
         headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
@@ -1237,14 +1362,17 @@
       doc.setTextColor(15, 23, 42);
       doc.text(`2. Rekap Total Upah per Karyawan (Periode ${periodeStr})`, 14, curY);
 
-      const karyawanBody = data.karyawanRows.map((k, idx) => [
-        idx + 1,
-        k.nama,
-        k.areaLabel,
-        `${k.hadir}x`,
-        k.tanggalSet.join(', '),
-        k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'
-      ]);
+      const karyawanBody = data.karyawanRows.map((k, idx) => {
+        const hasPartial = Math.abs(k.hadir - k.totalBobot) > 0.005;
+        return [
+          idx + 1,
+          k.nama,
+          k.areaLabel,
+          hasPartial ? `${k.hadir}x (${k.totalBobot.toFixed(2)})` : `${k.hadir}x`,
+          k.tanggalSet.join(', '),
+          k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'
+        ];
+      });
       karyawanBody.push([
         '',
         `GRAND TOTAL (${data.totalPersonel} PERSONEL)`,
@@ -1263,7 +1391,7 @@
         columnStyles: {
           0: { halign: 'center', cellWidth: 10 },
           2: { halign: 'center', cellWidth: 26 },
-          3: { halign: 'center', cellWidth: 16 },
+          3: { halign: 'center', cellWidth: 22 },
           5: { halign: 'right', fontStyle: 'bold' }
         },
         didParseCell: function(hookData) {
@@ -1282,26 +1410,33 @@
       doc.setTextColor(15, 23, 42);
       doc.text(`3. Rincian Kehadiran & Upah Harian (${periodeStr})`, 14, curY);
 
-      const rincianBody = data.logs.map(l => [
-        formatTanggalShort(l.tanggal),
-        l.nama,
-        l.area || 'BONELES',
-        formatJamWIB(l.jamMasuk),
-        formatJamWIB(l.jamPulang),
-        (data.dailyUpahMap[l.tanggal] || 0) > 0 ? formatRupiahDec(data.dailyUpahMap[l.tanggal]) : '-'
-      ]);
+      const rincianBody = data.logs.map(l => {
+        const info = data.logCalcMap.get(l) || { weight: 1, upah: 0 };
+        const isPartial = l.jamKhusus !== '' && Number(l.jamKhusus) > 0;
+        const porsiStr = isPartial ? `${l.jamKhusus}j (${Math.round(info.weight * 1000) / 10}%)` : '100%';
+        return [
+          formatTanggalShort(l.tanggal),
+          l.nama,
+          l.area || 'BONELES',
+          formatJamWIB(l.jamMasuk),
+          formatJamWIB(l.jamPulang),
+          porsiStr,
+          info.upah > 0 ? formatRupiahDec(info.upah) : '-'
+        ];
+      });
 
       doc.autoTable({
         startY: curY + 3,
-        head: [['Tanggal', 'Nama Karyawan', 'Area', 'Jam Masuk', 'Jam Keluar', 'Upah Borongan (Rp)']],
+        head: [['Tanggal', 'Nama Karyawan', 'Area', 'Jam Masuk', 'Jam Keluar', 'Porsi', 'Upah Borongan (Rp)']],
         body: rincianBody,
-        styles: { fontSize: 7.8, cellPadding: 1.8 },
+        styles: { fontSize: 7.6, cellPadding: 1.8 },
         headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
         columnStyles: {
           2: { halign: 'center' },
           3: { halign: 'center' },
           4: { halign: 'center' },
-          5: { halign: 'right' }
+          5: { halign: 'center' },
+          6: { halign: 'right' }
         }
       });
 
@@ -1392,6 +1527,8 @@
     }
 
     updateCabangUI();
+    applyDefaultTarifForSelection();
+    updateUnitLabelsUI();
     loadLocalForCabang();
     toggleSkemaUI();
     renderPersonelTable();
