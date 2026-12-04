@@ -562,6 +562,15 @@
               };
             });
           }
+          if (Array.isArray(json.rekapHarian) && json.rekapHarian.length > 0) {
+            json.rekapHarian.forEach(item => {
+              const key = `${currentCabang}__${item.area || 'BONELES'}__${item.tanggal}`;
+              productivityMap[key] = { ekor: item.ekor, ket: item.ket || 'Online' };
+              if (item.tarif > 0 && !document.getElementById('inputTarifEkor').value) {
+                document.getElementById('inputTarifEkor').value = item.tarif;
+              }
+            });
+          }
           saveLocal();
           renderPersonelTable();
           renderRekap();
@@ -589,8 +598,41 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ action: 'syncAbsensi', cabang: currentCabang, list: absensiList })
         });
+
+        if (typeof computeBoronganData === 'function') {
+          const rekapData = computeBoronganData();
+          const areaEl = document.getElementById('rekapArea');
+          const areaSelected = areaEl ? areaEl.value : 'ALL';
+          const periodeText = typeof getPeriodeLabel === 'function' ? getPeriodeLabel() : '-';
+
+          await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'syncRekap',
+              cabang: currentCabang,
+              meta: {
+                periode: periodeText,
+                area: areaSelected,
+                tarif: rekapData.tarifEkor,
+                totalEkor: rekapData.totalEkor,
+                totalHadir: rekapData.totalHadir,
+                grandTotal: rekapData.grandTotal
+              },
+              harian: rekapData.dailyRows.map(r => ({
+                ...r,
+                area: areaSelected === 'ALL' ? 'BONELES' : areaSelected
+              })),
+              karyawan: rekapData.karyawanRows.map(k => ({
+                ...k,
+                tanggalStr: Array.isArray(k.tanggalSet) ? k.tanggalSet.join(', ') : (k.tanggalStr || '')
+              }))
+            })
+          });
+        }
+
         statusEl.textContent = 'Tersimpan di Cloud';
-        if (!silent) alert(`Semua data personel & rekap absensi cabang ${currentCabang.toUpperCase()} berhasil disimpan ke Google Sheets!`);
+        if (!silent) alert(`Semua data personel, absensi & rekap upah cabang ${currentCabang.toUpperCase()} berhasil disimpan ke Google Sheets!`);
       } catch (err) {
         statusEl.textContent = 'Gagal sync cloud';
         if (!silent) alert('Gagal menyimpan ke Cloud, namun data sudah tersimpan di browser.');
