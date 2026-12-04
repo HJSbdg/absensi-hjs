@@ -33,9 +33,13 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div>
         <span class="text-[11px] font-bold uppercase tracking-widest text-blue-300">PT Hasna Jaya Sejahtera</span>
-        <h1 class="text-lg sm:text-xl font-extrabold">Database Personel, Absensi & Rekap Upah — MBU Bojong Soang</h1>
+        <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold">Database Personel, Absensi & Rekap Upah — MBU Bojong Soang</h1>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <select id="adminCabang" onchange="onAdminCabangChange()" class="bg-white text-slate-900 text-xs font-extrabold px-3 py-2 rounded-lg shadow border border-blue-300 outline-none">
+          <option value="bandung">Cabang: BANDUNG</option>
+          <option value="banten">Cabang: BANTEN</option>
+        </select>
         <span id="cloudStatus" class="text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-lg text-blue-100">Belum sinkron</span>
         <button onclick="syncFromCloud()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
           &#8635; Tarik Data HP (Cloud)
@@ -120,10 +124,19 @@
 
     <!-- ==================== TAB 2: REKAP & INVOICE ==================== -->
     <section id="viewInvoice" class="hidden space-y-5">
-      
-      <!-- Pengaturan Periode & Skema Upah -->
+
+      <!-- Pengaturan Periode, Area & Skema Upah -->
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Filter Area</label>
+            <select id="rekapArea" onchange="onRekapAreaChange(); renderRekap();" class="w-full border-2 border-indigo-600 bg-indigo-50/50 text-indigo-950 rounded-lg px-3 py-2 text-sm font-bold">
+              <option value="BONELES" selected>BONELES</option>
+              <option value="PACKING AU">PACKING AU</option>
+              <option value="ALL">Semua Area</option>
+            </select>
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Skema Perhitungan</label>
             <select id="skemaUpah" onchange="toggleSkemaUI(); renderRekap();" class="w-full border-2 border-blue-600 bg-blue-50/50 text-blue-950 rounded-lg px-3 py-2 text-sm font-bold">
@@ -159,8 +172,8 @@
 
           <!-- Input Tarif Borongan -->
           <div id="boxTarifEkor">
-            <label class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp) — <span class="font-normal text-slate-400">Opsional</span></label>
-            <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934.60" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
+            <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934.00" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
           </div>
 
           <!-- Input Tarif Per Jam -->
@@ -210,7 +223,6 @@
 
       <!-- ==================== KONTEN MODE BORONGAN (PER EKOR) ==================== -->
       <div id="panelBorongan" class="space-y-5">
-        <!-- Kartu Ringkasan Borongan -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <div class="text-xs text-slate-500">Total Kehadiran</div>
@@ -230,12 +242,12 @@
           </div>
         </div>
 
-        <!-- Tabel 1: Ringkasan Upah Borongan Harian (Input Productivity Manual) -->
+        <!-- Tabel 1: Ringkasan Upah Borongan Harian -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
           <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap gap-2 justify-between items-center bg-slate-50">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-800">1. Ringkasan Upah Borongan Harian (Input Productivity Manual dari MBU)</h3>
-              <span class="text-xs text-slate-500">Jumlah MP otomatis dihitung dari Log Absensi; kolom Productivity (Ekor) dibiarkan kosong sampai laporan MBU turun</span>
+              <h3 class="text-sm font-extrabold text-slate-800">1. Ringkasan Upah Borongan Harian (Input Productivity Manual)</h3>
+              <span class="text-xs text-slate-500">Terpisah otomatis berdasarkan Area & Cabang yang dipilih</span>
             </div>
             <button onclick="clearProductivityPeriod()" class="text-xs text-rose-600 hover:underline font-semibold">Reset Input Ekor Periode Ini</button>
           </div>
@@ -266,6 +278,7 @@
               <tr class="bg-slate-800 text-white text-xs uppercase">
                 <th class="py-2.5 px-3">No</th>
                 <th class="py-2.5 px-3">Nama Karyawan</th>
+                <th class="py-2.5 px-3 text-center">Area</th>
                 <th class="py-2.5 px-3 text-center">Hadir</th>
                 <th class="py-2.5 px-3">Tanggal Kehadiran</th>
                 <th class="py-2.5 px-3 text-right">Total Upah (Rp)</th>
@@ -306,6 +319,7 @@
               <tr class="bg-slate-800 text-white text-xs uppercase">
                 <th class="py-2.5 px-3">No</th>
                 <th class="py-2.5 px-3">Nama Personel</th>
+                <th class="py-2.5 px-3 text-center">Area</th>
                 <th class="py-2.5 px-3 text-center">Jumlah Shift</th>
                 <th class="py-2.5 px-3 text-center">Total Jam Kerja</th>
                 <th class="py-2.5 px-3 text-right">Tarif / Jam</th>
@@ -317,7 +331,7 @@
         </div>
       </div>
 
-      <!-- Tabel 3: Rincian Log Absensi Harian (Dipakai Keduanya) -->
+      <!-- Tabel 3: Rincian Log Absensi Harian -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <div class="px-4 py-3 border-b border-slate-200 flex justify-between items-center bg-slate-50">
           <h3 class="text-sm font-extrabold text-slate-800">3. Rincian Kehadiran & Log Absensi Harian</h3>
@@ -328,6 +342,7 @@
             <tr class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
               <th class="py-2.5 px-3">Tanggal</th>
               <th class="py-2.5 px-3">Nama Karyawan</th>
+              <th class="py-2.5 px-3 text-center">Area</th>
               <th class="py-2.5 px-3">Shift</th>
               <th class="py-2.5 px-3">Jam Masuk</th>
               <th class="py-2.5 px-3">Jam Keluar</th>
@@ -376,42 +391,81 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5T5r0YkdpxHjZ8YbzvnmIDPXVbvwVyh_mHaCS_HzJoDqP-ZwIOkENnk0-cSkNZ-Ri/exec';
     const ADMIN_PIN = '1234';
+    const CABANG_KEY = 'hjs_admin_cabang_v1';
 
     const INITIAL_PERSONEL = [
-      { id: 1, nama: 'Ramdan Iskandar', alamat: 'Jl. Sukabakti', hp: '0851 8727 0749', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 2, nama: 'Much Rizki Firdaus', alamat: 'Jl. Majalaya', hp: '0852 9569 5893', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 3, nama: 'Bagas Oktaviana', alamat: 'Jl. Majalaya', hp: '0881 0222 56479', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 4, nama: 'Andri', alamat: 'Jl. Majalaya', hp: '0838 2014 5661', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 5, nama: 'Chaerul Umam', alamat: 'Jl. Majalaya', hp: '0852 8069 8027', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 6, nama: 'Syachrizal Fatturochman', alamat: 'Jl. Majalaya', hp: '0851 8290 4838', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 7, nama: 'Rahman Firman Syah', alamat: 'SD Muararajeun No. 12', hp: '0881 4597 264', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 8, nama: 'Agus Nanang Koswara', alamat: 'GBA 2 Ciganitri', hp: '0896 1297 6555', rontgen: false, shift: 'Shift 2', durasi: 8 },
-      { id: 9, nama: 'Muhammad Fachry Airlangga', alamat: 'Jl. Sapan Rancakaso', hp: '0838 6351 0380', rontgen: false, shift: 'Shift 2', durasi: 8 },
-      { id: 10, nama: 'Eef Saefulloh', alamat: 'Jl. Sapan Rancakaso', hp: '0877 4090 1564', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 11, nama: 'Sahrul Ramdani', alamat: 'Jl. Panembakan Utara', hp: '0838 2163 4765', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 12, nama: 'Farel Muhamad Yasin', alamat: 'Jl. Rancasigang', hp: '0838 6944 5972', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 13, nama: 'Andri Ariawan', alamat: 'Jl. Kawaluyaan', hp: '0812 8278 6856', rontgen: false, shift: '', durasi: 8 },
-      { id: 14, nama: 'Fajar Aryanto', alamat: 'Jl. Kawaluyaan', hp: '0896 3002 7461', rontgen: false, shift: '', durasi: 8 },
-      { id: 15, nama: 'Anhari Agustian', alamat: 'Jl. Pasirkukun', hp: '0831 2084 4277', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 16, nama: 'Riyad Abdul Azid', alamat: 'Jl. Panembakan, Cimahi', hp: '0831 0957 3150', rontgen: true, shift: 'Shift 2', durasi: 8 },
-      { id: 17, nama: 'Fajar Mahadika', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0831 7788 1671', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 18, nama: 'Rama Rachmadian', alamat: 'Jl. Sadakeling', hp: '0889 8035 7113', rontgen: false, shift: '', durasi: 8 },
-      { id: 19, nama: 'M Mulyana S.', alamat: 'Jln. Pajajaran Gg. Kina 13/6B', hp: '0888 2323 275', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 20, nama: 'Misbah Kholil Fadli', alamat: 'Jl. Cigadung Raya Barat RW. 02 RT. 03', hp: '0895 3253 80833', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 21, nama: 'Muhamad Nabil Nugraha', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0895 2455 5936', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 22, nama: 'Farhan Achmad', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 03', hp: '0895 0787 0610', rontgen: false, shift: 'Shift 3', durasi: 8 },
-      { id: 23, nama: 'Muhamad Azhar Assidik', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0896 5262 8641', rontgen: false, shift: '', durasi: 8 }
+      { id: 1, nama: 'Ramdan Iskandar', alamat: 'Jl. Sukabakti', hp: '0851 8727 0749', rontgen: true },
+      { id: 2, nama: 'Much Rizki Firdaus', alamat: 'Jl. Majalaya', hp: '0852 9569 5893', rontgen: true },
+      { id: 3, nama: 'Bagas Oktaviana', alamat: 'Jl. Majalaya', hp: '0881 0222 56479', rontgen: true },
+      { id: 4, nama: 'Andri', alamat: 'Jl. Majalaya', hp: '0838 2014 5661', rontgen: false },
+      { id: 5, nama: 'Chaerul Umam', alamat: 'Jl. Majalaya', hp: '0852 8069 8027', rontgen: true },
+      { id: 6, nama: 'Syachrizal Fatturochman', alamat: 'Jl. Majalaya', hp: '0851 8290 4838', rontgen: true },
+      { id: 7, nama: 'Rahman Firman Syah', alamat: 'SD Muararajeun No. 12', hp: '0881 4597 264', rontgen: true },
+      { id: 8, nama: 'Agus Nanang Koswara', alamat: 'GBA 2 Ciganitri', hp: '0896 1297 6555', rontgen: false },
+      { id: 9, nama: 'Muhammad Fachry Airlangga', alamat: 'Jl. Sapan Rancakaso', hp: '0838 6351 0380', rontgen: false },
+      { id: 10, nama: 'Eef Saefulloh', alamat: 'Jl. Sapan Rancakaso', hp: '0877 4090 1564', rontgen: false },
+      { id: 11, nama: 'Sahrul Ramdani', alamat: 'Jl. Panembakan Utara', hp: '0838 2163 4765', rontgen: true },
+      { id: 12, nama: 'Farel Muhamad Yasin', alamat: 'Jl. Rancasigang', hp: '0838 6944 5972', rontgen: false },
+      { id: 13, nama: 'Andri Ariawan', alamat: 'Jl. Kawaluyaan', hp: '0812 8278 6856', rontgen: false },
+      { id: 14, nama: 'Fajar Aryanto', alamat: 'Jl. Kawaluyaan', hp: '0896 3002 7461', rontgen: false },
+      { id: 15, nama: 'Anhari Agustian', alamat: 'Jl. Pasirkukun', hp: '0831 2084 4277', rontgen: false },
+      { id: 16, nama: 'Riyad Abdul Azid', alamat: 'Jl. Panembakan, Cimahi', hp: '0831 0957 3150', rontgen: true },
+      { id: 17, nama: 'Fajar Mahadika', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0831 7788 1671', rontgen: false },
+      { id: 18, nama: 'Rama Rachmadian', alamat: 'Jl. Sadakeling', hp: '0889 8035 7113', rontgen: false },
+      { id: 19, nama: 'M Mulyana S.', alamat: 'Jln. Pajajaran Gg. Kina 13/6B', hp: '0888 2323 275', rontgen: false },
+      { id: 20, nama: 'Misbah Kholil Fadli', alamat: 'Jl. Cigadung Raya Barat RW. 02 RT. 03', hp: '0895 3253 80833', rontgen: false },
+      { id: 21, nama: 'Muhamad Nabil Nugraha', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0895 2455 5936', rontgen: false },
+      { id: 22, nama: 'Farhan Achmad', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 03', hp: '0895 0787 0610', rontgen: false },
+      { id: 23, nama: 'Muhamad Azhar Assidik', alamat: 'Jl. Cigadung Raya Barat RT 03 RW 02', hp: '0896 5262 8641', rontgen: false }
     ];
 
-    let personelList = JSON.parse(localStorage.getItem('hjs_personel_v3')) || INITIAL_PERSONEL;
-    let absensiList  = JSON.parse(localStorage.getItem('hjs_absensi_v3'))  || [];
-    // Simpan input manual productivity (ekor) & keterangan per tanggal: { "2026-12-02": { ekor: "", ket: "Online" } }
-    let productivityMap = JSON.parse(localStorage.getItem('hjs_productivity_v1')) || {};
+    let currentCabang = localStorage.getItem(CABANG_KEY) || 'bandung';
+    let personelList = [];
+    let absensiList  = [];
+    let productivityMap = JSON.parse(localStorage.getItem('hjs_productivity_v2')) || {};
+
+    function loadLocalForCabang() {
+      const pKey = `hjs_personel_${currentCabang}_v5`;
+      const aKey = `hjs_absensi_${currentCabang}_v5`;
+      personelList = JSON.parse(localStorage.getItem(pKey)) || (currentCabang === 'bandung' ? [...INITIAL_PERSONEL] : []);
+      absensiList  = JSON.parse(localStorage.getItem(aKey)) || [];
+    }
 
     function saveLocal() {
-      localStorage.setItem('hjs_personel_v3', JSON.stringify(personelList));
-      localStorage.setItem('hjs_absensi_v3', JSON.stringify(absensiList));
-      localStorage.setItem('hjs_productivity_v1', JSON.stringify(productivityMap));
+      localStorage.setItem(`hjs_personel_${currentCabang}_v5`, JSON.stringify(personelList));
+      localStorage.setItem(`hjs_absensi_${currentCabang}_v5`, JSON.stringify(absensiList));
+      localStorage.setItem('hjs_productivity_v2', JSON.stringify(productivityMap));
+    }
+
+    function updateCabangUI() {
+      document.getElementById('adminCabang').value = currentCabang;
+      document.getElementById('headerTitle').textContent = currentCabang === 'banten'
+        ? 'Database Personel, Absensi & Rekap Upah — Wilayah Banten'
+        : 'Database Personel, Absensi & Rekap Upah — MBU Bojong Soang (Bandung)';
+      document.getElementById('noInvoice').value = currentCabang === 'banten'
+        ? 'INV/HJS-BTN/2026/12/001'
+        : 'INV/HJS-MBU/2026/12/001';
+    }
+
+    function onAdminCabangChange() {
+      currentCabang = document.getElementById('adminCabang').value;
+      localStorage.setItem(CABANG_KEY, currentCabang);
+      updateCabangUI();
+      loadLocalForCabang();
+      renderPersonelTable();
+      renderRekap();
+      syncFromCloud();
+    }
+
+    function onRekapAreaChange() {
+      const area = document.getElementById('rekapArea').value;
+      if (area === 'PACKING AU') {
+        document.getElementById('subAreaDoc').value = 'Packing AU (Produksi RPA)';
+      } else if (area === 'BONELES') {
+        document.getElementById('subAreaDoc').value = 'Boneless (Produksi RPA)';
+      } else {
+        document.getElementById('subAreaDoc').value = 'Boneless & Packing AU (Produksi RPA)';
+      }
     }
 
     function formatJamWIB(val) {
@@ -472,12 +526,12 @@
 
     async function syncFromCloud() {
       const statusEl = document.getElementById('cloudStatus');
-      statusEl.textContent = 'Menarik data...';
+      statusEl.textContent = `Menarik data (${currentCabang.toUpperCase()})...`;
       try {
-        const res = await fetch(`${API_URL}?action=getAll`);
+        const res = await fetch(`${API_URL}?action=getAll&cabang=${encodeURIComponent(currentCabang)}`);
         const json = await res.json();
         if (json.status === 'ok') {
-          if (json.personel && json.personel.length > 0) {
+          if (json.personel) {
             personelList = json.personel.map(p => ({
               ...p,
               rontgen: p.rontgen === true || String(p.rontgen).toLowerCase() === 'sudah'
@@ -497,7 +551,8 @@
                 tanggal: tgl,
                 jamMasuk: formatJamWIB(a.jamMasuk),
                 jamPulang: formatJamWIB(a.jamPulang),
-                durasi: Number(a.durasi) || 8
+                durasi: Number(a.durasi) || 8,
+                area: String(a.area || 'BONELES').trim().toUpperCase()
               };
             });
           }
@@ -521,15 +576,15 @@
         await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'syncPersonel', list: personelList })
+          body: JSON.stringify({ action: 'syncPersonel', cabang: currentCabang, list: personelList })
         });
         await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'syncAbsensi', list: absensiList })
+          body: JSON.stringify({ action: 'syncAbsensi', cabang: currentCabang, list: absensiList })
         });
         statusEl.textContent = 'Tersimpan di Cloud';
-        if (!silent) alert('Semua data personel & rekap absensi berhasil disimpan ke Google Sheets!');
+        if (!silent) alert(`Semua data personel & rekap absensi cabang ${currentCabang.toUpperCase()} berhasil disimpan ke Google Sheets!`);
       } catch (err) {
         statusEl.textContent = 'Gagal sync cloud';
         if (!silent) alert('Gagal menyimpan ke Cloud, namun data sudah tersimpan di browser.');
@@ -607,13 +662,13 @@
           <td class="py-2.5 px-3 text-slate-600">${p.alamat || '-'}</td>
           <td class="py-2.5 px-3 font-mono text-xs text-slate-700">${p.hp || '-'}</td>
           <td class="py-2.5 px-3 text-center">
-            <button onclick="toggleRontgen(${p.id})" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${p.rontgen ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+            <button onclick="toggleRontgen('${p.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold transition ${p.rontgen ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
               ${p.rontgen ? 'Sudah Rontgen' : 'Belum Rontgen'}
             </button>
           </td>
           <td class="py-2.5 px-3 text-center space-x-2">
-            <button onclick="openModalPersonel(${p.id})" class="text-amber-600 hover:underline text-xs font-bold">Edit</button>
-            <button onclick="deletePersonel(${p.id})" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>
+            <button onclick="openModalPersonel('${p.id}')" class="text-amber-600 hover:underline text-xs font-bold">Edit</button>
+            <button onclick="deletePersonel('${p.id}')" class="text-rose-600 hover:underline text-xs font-bold">Hapus</button>
           </td>
         </tr>
       `}).join('');
@@ -664,14 +719,13 @@
         nama,
         alamat: document.getElementById('formAlamat').value.trim(),
         hp: document.getElementById('formHp').value.trim(),
-        rontgen: document.getElementById('formRontgen').value === 'true',
-        durasi: 8
+        rontgen: document.getElementById('formRontgen').value === 'true'
       };
       if (id) {
         const idx = personelList.findIndex(x => String(x.id) === String(id));
         if (idx !== -1) personelList[idx] = { ...personelList[idx], ...payload };
       } else {
-        personelList.push({ id: Date.now(), shift: '', ...payload });
+        personelList.push({ id: Date.now(), ...payload });
       }
       saveLocal();
       renderPersonelTable();
@@ -722,9 +776,12 @@
       const start = document.getElementById('tglMulai').value;
       const end = document.getElementById('tglSelesai').value;
       const bulan = document.getElementById('inputBulan').value;
+      const areaFilter = document.getElementById('rekapArea').value;
 
       return absensiList
         .filter(a => {
+          const logArea = String(a.area || 'BONELES').toUpperCase();
+          if (areaFilter !== 'ALL' && logArea !== areaFilter) return false;
           if (mode === 'HARIAN') return a.tanggal === start;
           if (mode === 'MINGGUAN') return (!start || a.tanggal >= start) && (!end || a.tanggal <= end);
           if (mode === 'BULANAN') return String(a.tanggal).startsWith(bulan);
@@ -747,9 +804,15 @@
       return 'Semua Riwayat';
     }
 
+    function getProdKey(tgl) {
+      const area = document.getElementById('rekapArea').value;
+      return `${currentCabang}__${area}__${tgl}`;
+    }
+
     function updateProductivityInput(tgl, field, val) {
-      if (!productivityMap[tgl]) productivityMap[tgl] = { ekor: '', ket: 'Online' };
-      productivityMap[tgl][field] = val;
+      const key = getProdKey(tgl);
+      if (!productivityMap[key]) productivityMap[key] = { ekor: '', ket: 'Online' };
+      productivityMap[key][field] = val;
       saveLocal();
       renderRekap();
     }
@@ -757,18 +820,16 @@
     function clearProductivityPeriod() {
       const logs = getFilteredAbsensi();
       const dates = [...new Set(logs.map(l => l.tanggal))];
-      dates.forEach(d => delete productivityMap[d]);
+      dates.forEach(d => delete productivityMap[getProdKey(d)]);
       saveLocal();
       renderRekap();
     }
 
-    // Hitung struktur lengkap Borongan (Tabel 1 Harian, Tabel 2 Karyawan, Tabel 3 Rincian)
     function computeBoronganData() {
       const logs = getFilteredAbsensi();
       const tarifRaw = document.getElementById('inputTarifEkor').value;
       const tarifEkor = tarifRaw !== '' && Number(tarifRaw) > 0 ? Number(tarifRaw) : 0;
 
-      // Kelompokkan per tanggal
       const byDate = {};
       logs.forEach(log => {
         if (!byDate[log.tanggal]) byDate[log.tanggal] = [];
@@ -779,7 +840,7 @@
       const dailyRows = sortedDates.map(tgl => {
         const dayLogs = byDate[tgl];
         const mp = dayLogs.length;
-        const saved = productivityMap[tgl] || { ekor: '', ket: 'Online' };
+        const saved = productivityMap[getProdKey(tgl)] || { ekor: '', ket: 'Online' };
         const ekorVal = saved.ekor !== '' && !isNaN(Number(saved.ekor)) ? Number(saved.ekor) : null;
         const totalBayar = (ekorVal !== null && tarifEkor > 0) ? ekorVal * tarifEkor : 0;
         const upahPerOrang = mp > 0 ? totalBayar / mp : 0;
@@ -800,12 +861,15 @@
       const dailyUpahMap = {};
       dailyRows.forEach(r => { dailyUpahMap[r.tanggal] = r.upahPerOrang; });
 
-      // Kelompokkan per karyawan (Tabel 2)
       const byPerson = {};
       logs.forEach(log => {
         const nama = log.nama;
+        const logArea = String(log.area || 'BONELES').toUpperCase();
         if (!byPerson[nama]) {
-          byPerson[nama] = { nama, hadir: 0, tanggalSet: [], totalUpah: 0 };
+          byPerson[nama] = { nama, areas: [], hadir: 0, tanggalSet: [], totalUpah: 0 };
+        }
+        if (!byPerson[nama].areas.includes(logArea)) {
+          byPerson[nama].areas.push(logArea);
         }
         byPerson[nama].hadir += 1;
         const dayNum = String(Number(log.tanggal.slice(8, 10)));
@@ -815,8 +879,10 @@
         byPerson[nama].totalUpah += (dailyUpahMap[log.tanggal] || 0);
       });
 
-      // Urutkan terbanyak hadir dulu, lalu abjad nama (persis seperti PDF contoh)
-      const karyawanRows = Object.values(byPerson).sort((a, b) =>
+      const karyawanRows = Object.values(byPerson).map(p => ({
+        ...p,
+        areaLabel: p.areas.join(', ')
+      })).sort((a, b) =>
         b.hadir - a.hadir || b.totalUpah - a.totalUpah || a.nama.localeCompare(b.nama)
       );
 
@@ -853,10 +919,9 @@
       document.getElementById('borTarifLabel').textContent = data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / Ekor` : 'Belum Diisi';
       document.getElementById('borGrandTotal').textContent = formatRupiahDec(data.grandTotal);
 
-      // Render Tabel 1: Ringkasan Harian
       const tbodyHarian = document.getElementById('tbodyBoronganHarian');
       if (data.dailyRows.length === 0) {
-        tbodyHarian.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data absensi pada rentang tanggal yang dipilih.</td></tr>';
+        tbodyHarian.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data absensi pada area & rentang tanggal yang dipilih.</td></tr>';
       } else {
         tbodyHarian.innerHTML = data.dailyRows.map(r => `
           <tr class="hover:bg-slate-50">
@@ -889,22 +954,22 @@
         `;
       }
 
-      // Render Tabel 2: Rekap Total Upah per Karyawan
       const tbodyKaryawan = document.getElementById('tbodyBoronganKaryawan');
       if (data.karyawanRows.length === 0) {
-        tbodyKaryawan.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada data karyawan pada periode ini.</td></tr>';
+        tbodyKaryawan.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data karyawan pada periode ini.</td></tr>';
       } else {
         tbodyKaryawan.innerHTML = data.karyawanRows.map((k, i) => `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 text-slate-500 font-semibold">${i + 1}</td>
             <td class="py-2 px-3 font-bold text-slate-800">${k.nama}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-800">${k.areaLabel}</span></td>
             <td class="py-2 px-3 text-center font-bold text-blue-800">${k.hadir}x</td>
             <td class="py-2 px-3 text-slate-600 text-xs">${k.tanggalSet.join(', ')}</td>
             <td class="py-2 px-3 text-right font-bold text-slate-900">${k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'}</td>
           </tr>
         `).join('') + `
           <tr class="bg-slate-800 text-white font-extrabold">
-            <td colspan="2" class="py-2.5 px-3">GRAND TOTAL (${data.totalPersonel} PERSONEL)</td>
+            <td colspan="3" class="py-2.5 px-3">GRAND TOTAL (${data.totalPersonel} PERSONEL)</td>
             <td class="py-2.5 px-3 text-center">${data.totalHadir}x</td>
             <td class="py-2.5 px-3 text-xs font-normal">${getPeriodeLabel()}</td>
             <td class="py-2.5 px-3 text-right">${formatRupiahDec(data.grandTotal)}</td>
@@ -912,7 +977,6 @@
         `;
       }
 
-      // Render Tabel 3: Rincian Kehadiran & Upah Harian
       renderLogTableCommon(data.logs, true, data.dailyUpahMap);
     }
 
@@ -926,12 +990,17 @@
 
       const map = {};
       logs.forEach(item => {
-        if (!map[item.nama]) map[item.nama] = { nama: item.nama, shifts: 0, jam: 0 };
+        const logArea = String(item.area || 'BONELES').toUpperCase();
+        if (!map[item.nama]) map[item.nama] = { nama: item.nama, areas: [], shifts: 0, jam: 0 };
+        if (!map[item.nama].areas.includes(logArea)) map[item.nama].areas.push(logArea);
         map[item.nama].shifts += 1;
         map[item.nama].jam += Number(item.durasi) || 0;
       });
 
-      const summaryList = Object.values(map).sort((a, b) => a.nama.localeCompare(b.nama));
+      const summaryList = Object.values(map).map(r => ({
+        ...r,
+        areaLabel: r.areas.join(', ')
+      })).sort((a, b) => a.nama.localeCompare(b.nama));
       const totalShifts = logs.length;
       const totalJam = summaryList.reduce((acc, cur) => acc + cur.jam, 0);
       const subtotal = totalJam * tarif;
@@ -946,12 +1015,13 @@
 
       const tbodyRekap = document.getElementById('tbodyRekapPersonel');
       if (summaryList.length === 0) {
-        tbodyRekap.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data absensi pada periode yang dipilih.</td></tr>';
+        tbodyRekap.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data absensi pada periode yang dipilih.</td></tr>';
       } else {
         tbodyRekap.innerHTML = summaryList.map((row, idx) => `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3">${idx + 1}</td>
             <td class="py-2.5 px-3 font-bold text-slate-800">${row.nama}</td>
+            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-800">${row.areaLabel}</span></td>
             <td class="py-2.5 px-3 text-center">${row.shifts}</td>
             <td class="py-2.5 px-3 text-center font-bold text-blue-800">${row.jam} Jam</td>
             <td class="py-2.5 px-3 text-right">${hasTarif ? formatRupiahRound(tarif) : '-'}</td>
@@ -966,15 +1036,20 @@
     function renderLogTableCommon(logs, isBorongan, dailyUpahMap) {
       const tbodyLog = document.getElementById('tbodyLogHarian');
       if (logs.length === 0) {
-        tbodyLog.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-400">Tidak ada log harian pada periode ini.</td></tr>';
+        tbodyLog.innerHTML = '<tr><td colspan="8" class="py-4 text-center text-slate-400">Tidak ada log harian pada periode ini.</td></tr>';
         return;
       }
       tbodyLog.innerHTML = logs.map(log => {
         const upahHariIni = dailyUpahMap[log.tanggal] || 0;
+        const logArea = String(log.area || 'BONELES').toUpperCase();
+        const badgeCls = logArea === 'PACKING AU'
+          ? 'bg-purple-100 text-purple-800'
+          : 'bg-indigo-100 text-indigo-800';
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 font-mono text-xs whitespace-nowrap">${formatTanggalShort(log.tanggal)}</td>
             <td class="py-2 px-3 font-semibold">${log.nama}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${badgeCls}">${logArea}</span></td>
             <td class="py-2 px-3">${log.shift}</td>
             <td class="py-2 px-3 font-mono font-semibold text-slate-700">${formatJamWIB(log.jamMasuk)}</td>
             <td class="py-2 px-3 font-mono font-semibold text-slate-700">${formatJamWIB(log.jamPulang)}</td>
@@ -1008,11 +1083,11 @@
       renderRekap();
     }
 
-    // ==================== EXPORT PDF FORMAT REKAP BORONGAN (3 BAGIAN) ====================
+    // ==================== EXPORT PDF FORMAT REKAP BORONGAN ====================
     function exportBoronganPDF() {
       const data = computeBoronganData();
       if (data.logs.length === 0) {
-        return alert('Tidak ada data absensi pada periode yang dipilih untuk dicetak!');
+        return alert('Tidak ada data absensi pada area & periode yang dipilih untuk dicetak!');
       }
 
       const { jsPDF } = window.jspdf;
@@ -1020,9 +1095,9 @@
       const periodeStr = getPeriodeLabel();
       const subArea = document.getElementById('subAreaDoc').value || 'Boneless (Produksi RPA)';
       const catatan = document.getElementById('catatanDoc').value || '';
+      const lokasiLabel = currentCabang === 'banten' ? 'Wilayah Banten' : 'MBU Bojong Soang';
 
-      // Header Banner Atas
-      doc.setFillColor(23, 37, 84); // blue-950
+      doc.setFillColor(23, 37, 84);
       doc.rect(14, 12, 182, 22, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(8.5);
@@ -1032,9 +1107,8 @@
       doc.text('Rekapitulasi Upah Borongan', 18, 25);
       doc.setFontSize(8.5);
       doc.setFont(undefined, 'normal');
-      doc.text(`Periode Kerja: ${periodeStr} | Penempatan: MBU Bojong Soang`, 18, 30.5);
+      doc.text(`Periode Kerja: ${periodeStr} | Penempatan: ${lokasiLabel}`, 18, 30.5);
 
-      // Kotak Metadata Ringkas (2 kolom)
       doc.autoTable({
         startY: 37,
         theme: 'grid',
@@ -1061,7 +1135,6 @@
         curY += splitNote.length * 3.5 + 4;
       }
 
-      // 1. Ringkasan Upah Borongan Harian
       doc.setFontSize(10);
       doc.setFont(undefined, 'bold');
       doc.setTextColor(15, 23, 42);
@@ -1109,7 +1182,6 @@
         }
       });
 
-      // 2. Rekap Total Upah per Karyawan
       curY = doc.lastAutoTable.finalY + 8;
       if (curY > 250) { doc.addPage(); curY = 16; }
       doc.setFontSize(10);
@@ -1120,6 +1192,7 @@
       const karyawanBody = data.karyawanRows.map((k, idx) => [
         idx + 1,
         k.nama,
+        k.areaLabel,
         `${k.hadir}x`,
         k.tanggalSet.join(', '),
         k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'
@@ -1127,6 +1200,7 @@
       karyawanBody.push([
         '',
         `GRAND TOTAL (${data.totalPersonel} PERSONEL)`,
+        '',
         `${data.totalHadir}x`,
         periodeStr,
         formatRupiahDec(data.grandTotal)
@@ -1134,14 +1208,15 @@
 
       doc.autoTable({
         startY: curY + 3,
-        head: [['No', 'Nama Karyawan', 'Hadir', 'Tanggal Kehadiran', 'Total Upah (Rp)']],
+        head: [['No', 'Nama Karyawan', 'Area', 'Hadir', 'Tanggal Kehadiran', 'Total Upah (Rp)']],
         body: karyawanBody,
         styles: { fontSize: 8, cellPadding: 2 },
         headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
         columnStyles: {
           0: { halign: 'center', cellWidth: 10 },
-          2: { halign: 'center', cellWidth: 16 },
-          4: { halign: 'right', fontStyle: 'bold' }
+          2: { halign: 'center', cellWidth: 26 },
+          3: { halign: 'center', cellWidth: 16 },
+          5: { halign: 'right', fontStyle: 'bold' }
         },
         didParseCell: function(hookData) {
           if (hookData.row.index === karyawanBody.length - 1) {
@@ -1152,7 +1227,6 @@
         }
       });
 
-      // 3. Rincian Kehadiran & Upah Harian
       curY = doc.lastAutoTable.finalY + 8;
       if (curY > 250) { doc.addPage(); curY = 16; }
       doc.setFontSize(10);
@@ -1163,6 +1237,7 @@
       const rincianBody = data.logs.map(l => [
         formatTanggalShort(l.tanggal),
         l.nama,
+        l.area || 'BONELES',
         formatJamWIB(l.jamMasuk),
         formatJamWIB(l.jamPulang),
         (data.dailyUpahMap[l.tanggal] || 0) > 0 ? formatRupiahDec(data.dailyUpahMap[l.tanggal]) : '-'
@@ -1170,37 +1245,38 @@
 
       doc.autoTable({
         startY: curY + 3,
-        head: [['Tanggal', 'Nama Karyawan', 'Jam Masuk', 'Jam Keluar', 'Upah Borongan (Rp)']],
+        head: [['Tanggal', 'Nama Karyawan', 'Area', 'Jam Masuk', 'Jam Keluar', 'Upah Borongan (Rp)']],
         body: rincianBody,
         styles: { fontSize: 7.8, cellPadding: 1.8 },
         headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
         columnStyles: {
           2: { halign: 'center' },
           3: { halign: 'center' },
-          4: { halign: 'right' }
+          4: { halign: 'center' },
+          5: { halign: 'right' }
         }
       });
 
-      // Footer Nomor Halaman
       const pageCount = doc.internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
         doc.setFontSize(7.5);
         doc.setTextColor(100, 116, 139);
-        doc.text(`Rekap Upah Borongan (HJS) - ${periodeStr}`, 14, 290);
+        doc.text(`Rekap Upah Borongan (HJS - ${currentCabang.toUpperCase()}) - ${periodeStr}`, 14, 290);
         doc.text(`Page ${i} of ${pageCount}`, 196, 290, { align: 'right' });
       }
 
-      doc.save(`Rekap_Upah_Borongan_HJS_${periodeStr.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+      const areaSlug = document.getElementById('rekapArea').value.replace(/\s+/g, '_');
+      doc.save(`Rekap_Upah_${areaSlug}_${currentCabang.toUpperCase()}_${periodeStr.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
     }
 
     function exportPersonelPDF() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF();
       doc.setFontSize(14);
-      doc.text('DAFTAR PERSONEL PT HASNA JAYA SEJAHTERA', 14, 16);
+      doc.text(`DAFTAR PERSONEL PT HASNA JAYA SEJAHTERA (${currentCabang.toUpperCase()})`, 14, 16);
       doc.setFontSize(10);
-      doc.text('Penempatan: MBU Bojong Soang', 14, 22);
+      doc.text(currentCabang === 'banten' ? 'Penempatan: Wilayah Banten' : 'Penempatan: MBU Bojong Soang', 14, 22);
 
       doc.autoTable({
         startY: 28,
@@ -1208,7 +1284,7 @@
         body: personelList.map((p, i) => [i + 1, p.nama, p.alamat || '-', p.hp || '-', p.rontgen ? 'Sudah' : 'Belum']),
         styles: { fontSize: 8.5 }
       });
-      doc.save('Daftar_Personel_HJS_MBU.pdf');
+      doc.save(`Daftar_Personel_HJS_${currentCabang.toUpperCase()}.pdf`);
     }
 
     function exportInvoicePDF() {
@@ -1226,11 +1302,16 @@
       const logs = getFilteredAbsensi();
       const map = {};
       logs.forEach(item => {
-        if (!map[item.nama]) map[item.nama] = { nama: item.nama, shifts: 0, jam: 0 };
+        const logArea = String(item.area || 'BONELES').toUpperCase();
+        if (!map[item.nama]) map[item.nama] = { nama: item.nama, areas: [], shifts: 0, jam: 0 };
+        if (!map[item.nama].areas.includes(logArea)) map[item.nama].areas.push(logArea);
         map[item.nama].shifts += 1;
         map[item.nama].jam += Number(item.durasi) || 0;
       });
-      const rows = Object.values(map).sort((a, b) => a.nama.localeCompare(b.nama));
+      const rows = Object.values(map).map(r => ({
+        ...r,
+        areaLabel: r.areas.join(', ')
+      })).sort((a, b) => a.nama.localeCompare(b.nama));
       const subtotal = rows.reduce((acc, r) => acc + r.jam * tarif, 0);
       const fee = subtotal * (feePct / 100);
       const ppn = (subtotal + fee) * (ppnPct / 100);
@@ -1240,14 +1321,14 @@
       doc.text('INVOICE PENAGIHAN JASA TENAGA KERJA', 14, 18);
       doc.setFontSize(10);
       doc.text('Dari: PT Hasna Jaya Sejahtera', 14, 26);
-      doc.text('Kepada: MBU Bojong Soang', 14, 31);
+      doc.text(`Kepada: ${currentCabang === 'banten' ? 'Wilayah Banten' : 'MBU Bojong Soang'}`, 14, 31);
       doc.text(`No. Invoice: ${noInv}`, 130, 26);
       doc.text(`Tanggal Cetak: ${getTodayISO()}`, 130, 31);
 
       doc.autoTable({
         startY: 38,
-        head: [['No', 'Nama Personel', 'Shift', 'Total Jam', 'Tarif / Jam', 'Subtotal']],
-        body: rows.map((r, i) => [i + 1, r.nama, r.shifts, `${r.jam} Jam`, formatRupiahRound(tarif), formatRupiahRound(r.jam * tarif)]),
+        head: [['No', 'Nama Personel', 'Area', 'Shift', 'Total Jam', 'Tarif / Jam', 'Subtotal']],
+        body: rows.map((r, i) => [i + 1, r.nama, r.areaLabel, r.shifts, `${r.jam} Jam`, formatRupiahRound(tarif), formatRupiahRound(r.jam * tarif)]),
         styles: { fontSize: 8.5 }
       });
 
@@ -1262,6 +1343,8 @@
       doc.save(`${noInv.replace(/\//g, '_')}.pdf`);
     }
 
+    updateCabangUI();
+    loadLocalForCabang();
     toggleSkemaUI();
     renderPersonelTable();
   </script>
