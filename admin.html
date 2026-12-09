@@ -132,6 +132,7 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Filter Area</label>
             <select id="rekapArea" onchange="onRekapAreaChange(); renderRekap();" class="w-full border-2 border-indigo-600 bg-indigo-50/50 text-indigo-950 rounded-lg px-3 py-2 text-sm font-bold">
               <option value="BONELES" selected>BONELES</option>
+              <option value="SPO">SPO</option>
               <option value="PACKING AU">PACKING AU</option>
               <option value="ALL">Semua Area</option>
             </select>
@@ -396,10 +397,10 @@
     const ADMIN_PIN = '1234';
     const CABANG_KEY = 'hjs_admin_cabang_v1';
 
-    // Tarif resmi SK Direksi MAS No. 007/SKD-C&B/MAS-HCSM/XI/2026 (efektif 26 Nov 2026)
+    // Tarif resmi SK Direksi MAS No. 007/SKD-C&B/MAS-HCSM/XI/2026
     const DEFAULT_TARIF_SK = {
-      bandung: { 'BONELES': 934, 'PACKING AU': 78, 'ALL': 934 },
-      banten:  { 'BONELES': 788, 'PACKING AU': 70, 'ALL': 788 }
+      bandung: { 'BONELES': 934, 'SPO': 766, 'PACKING AU': 78, 'ALL': 934 },
+      banten:  { 'BONELES': 788, 'SPO': '',  'PACKING AU': 70, 'ALL': 788 }
     };
 
     const INITIAL_PERSONEL = [
@@ -435,7 +436,7 @@
 
     function getUnitLabel() {
       const area = document.getElementById('rekapArea').value;
-      return area === 'PACKING AU' ? 'Kg' : 'Ekor';
+      return (area === 'PACKING AU' || area === 'SPO') ? 'Kg' : 'Ekor';
     }
 
     function applyDefaultTarifForSelection() {
@@ -491,10 +492,12 @@
       const area = document.getElementById('rekapArea').value;
       if (area === 'PACKING AU') {
         document.getElementById('subAreaDoc').value = 'Packing AU (Produksi RPA)';
+      } else if (area === 'SPO') {
+        document.getElementById('subAreaDoc').value = 'Boneless Lanjutan - SPO (Produksi RPA)';
       } else if (area === 'BONELES') {
         document.getElementById('subAreaDoc').value = 'Boneless (Produksi RPA)';
       } else {
-        document.getElementById('subAreaDoc').value = 'Boneless & Packing AU (Produksi RPA)';
+        document.getElementById('subAreaDoc').value = 'Boneless, SPO & Packing AU (Produksi RPA)';
       }
       applyDefaultTarifForSelection();
       updateUnitLabelsUI();
@@ -959,7 +962,6 @@
         const dayLogs = byDate[tgl];
         const mp = dayLogs.length;
 
-        // Cari durasi patokan tim normal hari ini (yang jamKhusus-nya kosong)
         const normalDurations = [];
         dayLogs.forEach(l => {
           if (l.jamKhusus === '' || l.jamKhusus === null || l.jamKhusus === undefined) {
@@ -1205,7 +1207,9 @@
         const logArea = String(log.area || 'BONELES').toUpperCase();
         const badgeCls = logArea === 'PACKING AU'
           ? 'bg-purple-100 text-purple-800'
-          : 'bg-indigo-100 text-indigo-800';
+          : logArea === 'SPO'
+            ? 'bg-teal-100 text-teal-800'
+            : 'bg-indigo-100 text-indigo-800';
         return `
           <tr class="${isPartial ? 'bg-amber-50/60 hover:bg-amber-50' : 'hover:bg-slate-50'}">
             <td class="py-2 px-3 font-mono text-xs whitespace-nowrap">${formatTanggalShort(log.tanggal)}</td>
