@@ -53,10 +53,10 @@
     <!-- Tab Navigasi -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 border-t border-white/10 pt-2">
       <button onclick="switchTab('personel')" id="tabBtnPersonel" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg bg-slate-100 text-blue-950">
-1. Master Personel
+        1. Master Personel
       </button>
       <button onclick="switchTab('invoice')" id="tabBtnInvoice" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white">
-2. Rekap Upah Borongan & Invoice
+        2. Rekap Upah Borongan & Invoice
       </button>
     </div>
   </header>
@@ -171,10 +171,18 @@
             <input type="month" id="inputBulan" onchange="renderRekap()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
           </div>
 
-          <!-- Input Tarif Borongan -->
+          <!-- Input Tarif Borongan Tunggal (Boneles / Packing AU) -->
           <div id="boxTarifEkor">
             <label id="lblTarifSatuan" class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
             <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
+          </div>
+
+          <!-- Info Ringkas Multi-Variabel SPO -->
+          <div id="boxSpoTarifBadge" class="hidden">
+            <label class="block text-xs font-bold text-teal-800 mb-1">Skema Tarif SPO</label>
+            <div id="spoActiveCountBadge" class="w-full border border-teal-300 bg-teal-50 rounded-lg px-3 py-2 text-xs font-extrabold text-teal-900">
+              Multi-Variabel (Rp/Kg)
+            </div>
           </div>
 
           <!-- Input Tarif Per Jam -->
@@ -182,6 +190,29 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Tarif / Jam (Rp)</label>
             <input type="number" step="0.01" id="inputTarif" oninput="renderRekap()" placeholder="Contoh: 21824" class="w-full border border-blue-300 bg-blue-50/40 rounded-lg px-3 py-2 text-sm font-bold text-blue-900">
           </div>
+        </div>
+
+        <!-- Panel Variabel & Tarif Upah SPO (Langsung Muncul Ketika Area SPO Dipilih) -->
+        <div id="panelSpoRates" class="hidden bg-teal-50/80 border-2 border-teal-300 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-teal-950 uppercase tracking-wide">
+                Daftar Variabel & Tarif Upah SPO (Rp / Kg)
+              </h4>
+              <p class="text-[11px] text-teal-800">
+                Sesuaikan nama atau tarif upah per Kg di bawah, atau klik <b>+ Tambah Variabel</b> jika ada item tambahan dari MBU.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="addSpoVariant()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg shadow-sm transition">
+                + Tambah Variabel
+              </button>
+              <button type="button" onclick="resetSpoVariantsDefault()" class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                Reset Bawaan
+              </button>
+            </div>
+          </div>
+          <div id="gridSpoRateInputs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
         </div>
 
         <!-- Baris Metadata Dokumen & Tombol Export -->
@@ -222,7 +253,7 @@
         </div>
       </div>
 
-      <!-- ==================== KONTEN MODE BORONGAN (PER EKOR / KG) ==================== -->
+      <!-- ==================== KONTEN MODE BORONGAN ==================== -->
       <div id="panelBorongan" class="space-y-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -248,9 +279,9 @@
           <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap gap-2 justify-between items-center bg-slate-50">
             <div>
               <h3 class="text-sm font-extrabold text-slate-800">1. Ringkasan Upah Borongan Harian (Input Productivity Manual)</h3>
-              <span class="text-xs text-slate-500">Terpisah otomatis berdasarkan Area & Cabang yang dipilih</span>
+              <span id="subTitleTable1" class="text-xs text-slate-500">Terpisah otomatis berdasarkan Area & Cabang yang dipilih</span>
             </div>
-            <button id="btnResetProd" onclick="clearProductivityPeriod()" class="text-xs text-rose-600 hover:underline font-semibold">Reset Input Ekor Periode Ini</button>
+            <button id="btnResetProd" onclick="clearProductivityPeriod()" class="text-xs text-rose-600 hover:underline font-semibold">Reset Input Periode Ini</button>
           </div>
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
@@ -396,11 +427,24 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5T5r0YkdpxHjZ8YbzvnmIDPXVbvwVyh_mHaCS_HzJoDqP-ZwIOkENnk0-cSkNZ-Ri/exec';
     const ADMIN_PIN = '1234';
     const CABANG_KEY = 'hjs_admin_cabang_v1';
+    const SPO_VARIANTS_KEY = 'hjs_spo_variants_list_v1';
 
-    // Tarif resmi SK Direksi MAS No. 007/SKD-C&B/MAS-HCSM/XI/2026
+    // Daftar Variabel Bawaan SPO dari Master SkemaUpah MAS RPA
+    const DEFAULT_SPO_VARIANTS = [
+      { key: 'boneles_lanjutan', label: 'Boneless Lanjutan (SPO)', rate: 361.17, isDefault: true },
+      { key: 'bld_shihlin',      label: 'BLD Shihlin',             rate: 1134.90, isDefault: true },
+      { key: 'blp_sagala',       label: 'BLP Sagala',              rate: 648.50, isDefault: true },
+      { key: 'blpk_spill',       label: 'BLPK Spill',              rate: 567.40, isDefault: true },
+      { key: 'kulit_richeese',   label: 'Kulit Richeese',          rate: 4539.40, isDefault: true },
+      { key: 'kulit_lamian',     label: 'Kulit 7x7 Golden Lamian', rate: 3242.40, isDefault: true },
+      { key: 'sblp_mfi',         label: 'SBLP MFI',                rate: 560.40, isDefault: true },
+      { key: 'mwws',             label: 'MwWs',                    rate: 378.30, isDefault: true }
+    ];
+
+    // Tarif resmi SK Direksi MAS
     const DEFAULT_TARIF_SK = {
-      bandung: { 'BONELES': 934, 'SPO': 766, 'PACKING AU': 78, 'ALL': 934 },
-      banten:  { 'BONELES': 788, 'SPO': '',  'PACKING AU': 70, 'ALL': 788 }
+      bandung: { 'BONELES': 934, 'SPO': 361.17, 'PACKING AU': 78, 'ALL': 934 },
+      banten:  { 'BONELES': 788, 'SPO': '',     'PACKING AU': 70, 'ALL': 788 }
     };
 
     const INITIAL_PERSONEL = [
@@ -433,6 +477,95 @@
     let personelList = [];
     let absensiList  = [];
     let productivityMap = JSON.parse(localStorage.getItem('hjs_productivity_v2')) || {};
+    let spoVariantsList = JSON.parse(localStorage.getItem(SPO_VARIANTS_KEY)) || DEFAULT_SPO_VARIANTS.map(v => ({ ...v }));
+
+    function saveSpoVariants() {
+      localStorage.setItem(SPO_VARIANTS_KEY, JSON.stringify(spoVariantsList));
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderSpoRateInputs() {
+      const container = document.getElementById('gridSpoRateInputs');
+      const badge = document.getElementById('spoActiveCountBadge');
+      if (badge) badge.textContent = `${spoVariantsList.length} Variabel Aktif (Rp/Kg)`;
+      if (!container) return;
+
+      container.innerHTML = spoVariantsList.map((v, idx) => {
+        const isCustom = !v.isDefault;
+        const borderCls = isCustom ? 'border-amber-400 bg-amber-50/40' : 'border-teal-200 bg-white';
+        return `
+          <div class="border ${borderCls} rounded-lg p-2.5 space-y-1.5 shadow-xs">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider ${isCustom ? 'text-amber-700' : 'text-teal-700'}">
+                ${isCustom ? `Variabel Baru #${idx + 1}` : `Variabel #${idx + 1}`}
+              </span>
+              ${isCustom ? `
+                <button type="button" onclick="removeSpoVariant('${v.key}')" class="text-[10px] font-bold text-rose-600 hover:underline">
+                  Hapus
+                </button>
+              ` : ''}
+            </div>
+            <input type="text" value="${escapeHtmlAttr(v.label)}" placeholder="Nama variabel (misal: Kulit SNB)"
+              oninput="updateSpoVariantField('${v.key}', 'label', this.value)"
+              class="w-full border border-slate-300 focus:border-teal-600 bg-white rounded px-2 py-1 text-xs font-bold text-slate-800 outline-none">
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] text-slate-500 font-bold">Rp</span>
+              <input type="number" step="0.01" value="${v.rate !== '' && v.rate !== null ? v.rate : ''}" placeholder="Tarif / Kg"
+                oninput="updateSpoVariantField('${v.key}', 'rate', this.value)"
+                class="w-full border border-slate-300 focus:border-teal-600 bg-white rounded px-2 py-1 text-xs font-mono font-extrabold text-teal-950 outline-none">
+              <span class="text-[10px] text-slate-400 font-semibold">/Kg</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addSpoVariant() {
+      const newKey = 'spo_custom_' + Date.now();
+      spoVariantsList.push({
+        key: newKey,
+        label: '',
+        rate: '',
+        isDefault: false
+      });
+      saveSpoVariants();
+      renderSpoRateInputs();
+      renderRekap();
+    }
+
+    function removeSpoVariant(key) {
+      spoVariantsList = spoVariantsList.filter(v => v.key !== key);
+      saveSpoVariants();
+      renderSpoRateInputs();
+      renderRekap();
+    }
+
+    function updateSpoVariantField(key, field, val) {
+      const item = spoVariantsList.find(v => v.key === key);
+      if (!item) return;
+      if (field === 'rate') {
+        item.rate = val !== '' ? Number(val) : '';
+      } else {
+        item.label = val;
+      }
+      saveSpoVariants();
+      renderRekap();
+    }
+
+    function resetSpoVariantsDefault() {
+      if (!confirm('Kembalikan daftar variabel & tarif SPO ke pengaturan bawaan?')) return;
+      spoVariantsList = DEFAULT_SPO_VARIANTS.map(v => ({ ...v }));
+      saveSpoVariants();
+      renderSpoRateInputs();
+      renderRekap();
+    }
+
+    function isSpoMultiMode() {
+      return document.getElementById('rekapArea').value === 'SPO';
+    }
 
     function getUnitLabel() {
       const area = document.getElementById('rekapArea').value;
@@ -447,10 +580,24 @@
 
     function updateUnitLabelsUI() {
       const unit = getUnitLabel();
+      const isSpo = isSpoMultiMode();
+      const isBorongan = document.getElementById('skemaUpah').value === 'BORONGAN';
+
+      document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan || isSpo);
+      document.getElementById('boxSpoTarifBadge').classList.toggle('hidden', !isBorongan || !isSpo);
+      document.getElementById('panelSpoRates').classList.toggle('hidden', !isBorongan || !isSpo);
+
+      if (isBorongan && isSpo) {
+        renderSpoRateInputs();
+      }
+
       document.getElementById('lblTarifSatuan').textContent = `Tarif / ${unit} (Rp)`;
-      document.getElementById('thProdUnit').textContent = `Productivity (${unit})`;
-      document.getElementById('thTarifUnit').textContent = `Tarif / ${unit}`;
+      document.getElementById('thProdUnit').textContent = isSpo ? 'Rincian Productivity SPO (Kg)' : `Productivity (${unit})`;
+      document.getElementById('thTarifUnit').textContent = isSpo ? 'Total Kg' : `Tarif / ${unit}`;
       document.getElementById('btnResetProd').textContent = `Reset Input ${unit} Periode Ini`;
+      document.getElementById('subTitleTable1').textContent = isSpo
+        ? 'Isi Kg pada variabel item SPO yang dikerjakan setiap tanggal (item kosong otomatis diabaikan)'
+        : 'Terpisah otomatis berdasarkan Area & Cabang yang dipilih';
     }
 
     function loadLocalForCabang() {
@@ -493,7 +640,7 @@
       if (area === 'PACKING AU') {
         document.getElementById('subAreaDoc').value = 'Packing AU (Produksi RPA)';
       } else if (area === 'SPO') {
-        document.getElementById('subAreaDoc').value = 'Boneless Lanjutan - SPO (Produksi RPA)';
+        document.getElementById('subAreaDoc').value = 'Boneless Lanjutan - SPO (Multi-Variabel Clean)';
       } else if (area === 'BONELES') {
         document.getElementById('subAreaDoc').value = 'Boneless (Produksi RPA)';
       } else {
@@ -566,7 +713,7 @@
     }
 
     function formatAngkaEkor(num) {
-      return Number(num || 0).toLocaleString('id-ID', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+      return Number(num || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
     }
 
     function cekPin() {
@@ -625,8 +772,10 @@
             json.rekapHarian.forEach(item => {
               const areaItem = item.area || 'BONELES';
               const key = `${currentCabang}__${areaItem}__${item.tanggal}`;
-              productivityMap[key] = { ekor: item.ekor, ket: item.ket || 'Online' };
-              if (item.tarif > 0 && areaItem === activeArea && !document.getElementById('inputTarifEkor').value) {
+              if (!productivityMap[key]) productivityMap[key] = {};
+              productivityMap[key].ekor = item.ekor;
+              productivityMap[key].ket = item.ket || 'Online';
+              if (item.tarif > 0 && areaItem === activeArea && areaItem !== 'SPO' && !document.getElementById('inputTarifEkor').value) {
                 document.getElementById('inputTarifEkor').value = item.tarif;
               }
             });
@@ -674,14 +823,15 @@
               meta: {
                 periode: periodeText,
                 area: areaSelected,
-                tarif: rekapData.tarifEkor,
+                tarif: rekapData.isSpo ? 0 : rekapData.tarifEkor,
                 totalEkor: rekapData.totalEkor,
                 totalHadir: rekapData.totalHadir,
                 grandTotal: rekapData.grandTotal
               },
               harian: rekapData.dailyRows.map(r => ({
                 ...r,
-                area: areaSelected === 'ALL' ? 'BONELES' : areaSelected
+                area: areaSelected === 'ALL' ? 'BONELES' : areaSelected,
+                ket: (rekapData.isSpo && r.spoSummaryText) ? r.spoSummaryText : r.ket
               })),
               karyawan: rekapData.karyawanRows.map(k => ({
                 ...k,
@@ -691,7 +841,7 @@
           });
         }
 
-        statusEl.textContent = 'Tersimpan di Cloud';
+        statusEl.textContent = 'Tersinkron di Cloud';
         if (!silent) alert(`Semua data personel, absensi & rekap upah cabang ${currentCabang.toUpperCase()} berhasil disimpan ke Google Sheets!`);
       } catch (err) {
         statusEl.textContent = 'Gagal sync cloud';
@@ -714,6 +864,7 @@
       if (isPersonel) {
         renderPersonelTable();
       } else {
+        updateUnitLabelsUI();
         renderRekap();
         syncFromCloud();
       }
@@ -858,9 +1009,12 @@
 
     function toggleSkemaUI() {
       const isBorongan = document.getElementById('skemaUpah').value === 'BORONGAN';
+      const isSpo = isSpoMultiMode();
       document.getElementById('panelBorongan').classList.toggle('hidden', !isBorongan);
       document.getElementById('panelPerJam').classList.toggle('hidden', isBorongan);
-      document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan);
+      document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan || isSpo);
+      document.getElementById('boxSpoTarifBadge').classList.toggle('hidden', !isBorongan || !isSpo);
+      document.getElementById('panelSpoRates').classList.toggle('hidden', !isBorongan || !isSpo);
       document.getElementById('boxTarifJam').classList.toggle('hidden', isBorongan);
       document.getElementById('btnExportBorongan').classList.toggle('hidden', !isBorongan);
       document.getElementById('btnExportJam').classList.toggle('hidden', isBorongan);
@@ -920,8 +1074,25 @@
 
     function updateProductivityInput(tgl, field, val) {
       const key = getProdKey(tgl);
-      if (!productivityMap[key]) productivityMap[key] = { ekor: '', ket: 'Online' };
+      if (!productivityMap[key]) productivityMap[key] = { ekor: '', ket: 'Online', spoItems: {} };
       productivityMap[key][field] = val;
+      saveLocal();
+      renderRekap();
+    }
+
+    function updateSpoItemInput(tgl, variantKey, val) {
+      const key = getProdKey(tgl);
+      if (!productivityMap[key]) productivityMap[key] = { ekor: '', ket: 'Online', spoItems: {} };
+      if (!productivityMap[key].spoItems) productivityMap[key].spoItems = {};
+      productivityMap[key].spoItems[variantKey] = val;
+
+      let sumKg = 0;
+      spoVariantsList.forEach(v => {
+        const qty = Number(productivityMap[key].spoItems[v.key]) || 0;
+        sumKg += qty;
+      });
+      productivityMap[key].ekor = sumKg > 0 ? String(sumKg) : '';
+
       saveLocal();
       renderRekap();
     }
@@ -946,8 +1117,9 @@
 
     function computeBoronganData() {
       const logs = getFilteredAbsensi();
+      const isSpo = isSpoMultiMode();
       const tarifRaw = document.getElementById('inputTarifEkor').value;
-      const tarifEkor = tarifRaw !== '' && Number(tarifRaw) > 0 ? Number(tarifRaw) : 0;
+      const tarifEkor = (!isSpo && tarifRaw !== '' && Number(tarifRaw) > 0) ? Number(tarifRaw) : 0;
 
       const byDate = {};
       logs.forEach(log => {
@@ -981,9 +1153,35 @@
           logCalcMap.set(l, { weight: w, benchmark: shiftBenchmark, upah: 0 });
         });
 
-        const saved = productivityMap[getProdKey(tgl)] || { ekor: '', ket: 'Online' };
-        const ekorVal = saved.ekor !== '' && !isNaN(Number(saved.ekor)) ? Number(saved.ekor) : null;
-        const totalBayar = (ekorVal !== null && tarifEkor > 0) ? ekorVal * tarifEkor : 0;
+        const saved = productivityMap[getProdKey(tgl)] || { ekor: '', ket: 'Online', spoItems: {} };
+        let ekorVal = null;
+        let totalBayar = 0;
+        let spoBreakdown = [];
+        let spoSummaryText = '';
+
+        if (isSpo) {
+          const itemsObj = saved.spoItems || {};
+          let sumKg = 0;
+          let sumRp = 0;
+          spoVariantsList.forEach((v, idx) => {
+            const qty = Number(itemsObj[v.key]) || 0;
+            const rate = Number(v.rate) || 0;
+            const displayLabel = String(v.label || '').trim() || `Variabel #${idx + 1}`;
+            if (qty > 0) {
+              const sub = qty * rate;
+              sumKg += qty;
+              sumRp += sub;
+              spoBreakdown.push({ key: v.key, label: displayLabel, qty, rate, subtotal: sub });
+            }
+          });
+          ekorVal = sumKg > 0 ? sumKg : null;
+          totalBayar = sumRp;
+          spoSummaryText = spoBreakdown.map(b => `${b.label}: ${b.qty}kg`).join(', ');
+        } else {
+          ekorVal = saved.ekor !== '' && !isNaN(Number(saved.ekor)) ? Number(saved.ekor) : null;
+          totalBayar = (ekorVal !== null && tarifEkor > 0) ? ekorVal * tarifEkor : 0;
+        }
+
         const upahPerOrang = totalWeight > 0 ? totalBayar / totalWeight : 0;
 
         dayLogs.forEach(l => {
@@ -997,7 +1195,7 @@
         return {
           tanggal: tgl,
           tanggalLabel: formatTanggalShort(tgl),
-          ekorRaw: saved.ekor,
+          ekorRaw: saved.ekor || '',
           ekorVal,
           tarifEkor,
           totalBayar,
@@ -1006,7 +1204,10 @@
           mpLabel,
           shiftBenchmark,
           upahPerOrang,
-          ket: saved.ket || 'Online'
+          ket: saved.ket || 'Online',
+          spoItems: saved.spoItems || {},
+          spoBreakdown,
+          spoSummaryText
         };
       });
 
@@ -1046,6 +1247,7 @@
       const grandTotal = dailyRows.reduce((acc, r) => acc + r.totalBayar, 0);
 
       return {
+        isSpo,
         logs,
         tarifEkor,
         dailyRows,
@@ -1074,12 +1276,69 @@
 
       document.getElementById('borTotalHadir').textContent = `${data.totalHadir} Hadir (${data.totalPersonel} Org)`;
       document.getElementById('borTotalEkor').textContent = data.totalEkor > 0 ? `${formatAngkaEkor(data.totalEkor)} ${unit}` : 'Belum Diisi';
-      document.getElementById('borTarifLabel').textContent = data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi';
+      document.getElementById('borTarifLabel').textContent = data.isSpo
+        ? `${spoVariantsList.length} Variabel`
+        : (data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi');
       document.getElementById('borGrandTotal').textContent = formatRupiahDec(data.grandTotal);
 
       const tbodyHarian = document.getElementById('tbodyBoronganHarian');
       if (data.dailyRows.length === 0) {
         tbodyHarian.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data absensi pada area & rentang tanggal yang dipilih.</td></tr>';
+      } else if (data.isSpo) {
+        tbodyHarian.innerHTML = data.dailyRows.map(r => {
+          const itemInputsHtml = spoVariantsList.map((v, idx) => {
+            const val = r.spoItems[v.key] !== undefined ? r.spoItems[v.key] : '';
+            const rate = Number(v.rate) || 0;
+            const displayLabel = String(v.label || '').trim() || `Variabel #${idx + 1}`;
+            const activeCls = Number(val) > 0
+              ? 'border-teal-500 bg-teal-50 text-teal-950 font-extrabold'
+              : 'border-slate-200 bg-white text-slate-700';
+            return `
+              <div class="flex items-center justify-between gap-1.5 border ${Number(val) > 0 ? 'border-teal-300 bg-teal-50/50' : 'border-slate-200 bg-slate-50/60'} rounded-lg px-2 py-1">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-bold text-slate-800 truncate" title="${escapeHtmlAttr(displayLabel)}">${escapeHtmlAttr(displayLabel)}</div>
+                  <div class="text-[10px] text-slate-500 font-mono">Rp ${rate.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/Kg</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <input type="number" step="0.01" min="0" value="${val}" placeholder="0"
+                    onchange="updateSpoItemInput('${r.tanggal}', '${v.key}', this.value)"
+                    class="w-16 text-right border ${activeCls} rounded px-1.5 py-0.5 font-mono text-xs">
+                  <span class="text-[10px] text-slate-400 font-semibold">Kg</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <tr class="hover:bg-slate-50/60 align-top">
+              <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${r.tanggalLabel}</td>
+              <td class="py-2.5 px-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 min-w-[320px]">
+                  ${itemInputsHtml}
+                </div>
+              </td>
+              <td class="py-3 px-3 text-right font-mono font-bold text-teal-800 whitespace-nowrap">${r.ekorVal ? formatAngkaEkor(r.ekorVal) + ' Kg' : '-'}</td>
+              <td class="py-3 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-'}</td>
+              <td class="py-3 px-3 text-center font-bold text-blue-800 whitespace-nowrap">${r.mpLabel}</td>
+              <td class="py-3 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'}</td>
+              <td class="py-3 px-3 text-center">
+                <input type="text" value="${escapeHtmlAttr(r.ket)}"
+                  onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value)"
+                  class="w-20 text-center border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-600">
+              </td>
+            </tr>
+          `;
+        }).join('') + `
+          <tr class="bg-blue-50 font-extrabold text-blue-950 border-t-2 border-blue-200">
+            <td class="py-2.5 px-3">TOTAL</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-teal-900">Akumulasi seluruh variabel SPO</td>
+            <td class="py-2.5 px-3 text-right font-mono">${data.totalEkor > 0 ? formatAngkaEkor(data.totalEkor) + ' Kg' : '-'}</td>
+            <td class="py-2.5 px-3 text-right">${formatRupiahDec(data.grandTotal)}</td>
+            <td class="py-2.5 px-3 text-center">${data.totalHadir} hadir</td>
+            <td class="py-2.5 px-3"></td>
+            <td class="py-2.5 px-3"></td>
+          </tr>
+        `;
       } else {
         tbodyHarian.innerHTML = data.dailyRows.map(r => `
           <tr class="hover:bg-slate-50">
@@ -1094,7 +1353,7 @@
             <td class="py-2.5 px-3 text-center font-bold text-blue-800">${r.mpLabel}</td>
             <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'}</td>
             <td class="py-2 px-3 text-center">
-              <input type="text" value="${r.ket}"
+              <input type="text" value="${escapeHtmlAttr(r.ket)}"
                 onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value)"
                 class="w-20 text-center border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-600">
             </td>
@@ -1286,6 +1545,10 @@
       doc.setFont(undefined, 'normal');
       doc.text(`Periode Kerja: ${periodeStr} | Penempatan: ${lokasiLabel}`, 18, 30.5);
 
+      const tarifMetaText = data.isSpo
+        ? `Multi-Variabel SPO (${spoVariantsList.length} Item)`
+        : (data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi');
+
       doc.autoTable({
         startY: 37,
         theme: 'grid',
@@ -1297,7 +1560,7 @@
           3: { cellWidth: 59 }
         },
         body: [
-          ['Sub Area', subArea, 'Tarif Borongan', data.tarifEkor > 0 ? `${formatRupiahDec(data.tarifEkor)} / ${unit}` : 'Belum Diisi'],
+          ['Sub Area', subArea, 'Tarif Borongan', tarifMetaText],
           ['Entitas / Vendor', 'PT Hasna Jaya Sejahtera (HJS)', 'Total Kehadiran', `${data.totalHadir} Catatan Hadir (${data.totalPersonel} Personel)`],
           ['Sumber Data', 'Absensi Online HJS', 'Total Tagihan', formatRupiahDec(data.grandTotal)]
         ]
@@ -1317,39 +1580,77 @@
       doc.setTextColor(15, 23, 42);
       doc.text('1. Ringkasan Upah Borongan Harian', 14, curY + 2);
 
-      const harianBody = data.dailyRows.map(r => [
-        r.tanggalLabel,
-        r.ekorVal !== null ? formatAngkaEkor(r.ekorVal) : '-',
-        r.tarifEkor > 0 ? formatRupiahDec(r.tarifEkor) : '-',
-        r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-',
-        r.mpLabel,
-        r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-',
-        r.ket
-      ]);
-      harianBody.push([
-        'TOTAL',
-        data.totalEkor > 0 ? formatAngkaEkor(data.totalEkor) : '-',
-        data.tarifEkor > 0 ? formatRupiahDec(data.tarifEkor) : '-',
-        formatRupiahDec(data.grandTotal),
-        `${data.totalHadir} hadir`,
-        '',
-        ''
-      ]);
+      let harianHead;
+      let harianBody;
+
+      if (data.isSpo) {
+        harianHead = [['Tanggal', 'Rincian Output SPO (Kg x Tarif)', 'Total Kg', 'Total Bayar Harian', 'MP Hadir', 'Upah / Porsi']];
+        harianBody = data.dailyRows.map(r => {
+          const detailLines = r.spoBreakdown.length > 0
+            ? r.spoBreakdown.map(b => `• ${b.label}: ${b.qty} Kg x Rp ${b.rate.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`).join('\n')
+            : '-';
+          return [
+            r.tanggalLabel,
+            detailLines,
+            r.ekorVal !== null ? formatAngkaEkor(r.ekorVal) : '-',
+            r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-',
+            r.mpLabel,
+            r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'
+          ];
+        });
+        harianBody.push([
+          'TOTAL',
+          'Akumulasi Seluruh Variabel SPO',
+          data.totalEkor > 0 ? formatAngkaEkor(data.totalEkor) : '-',
+          formatRupiahDec(data.grandTotal),
+          `${data.totalHadir} hadir`,
+          ''
+        ]);
+      } else {
+        harianHead = [['Tanggal', `Productivity (${unit})`, `Tarif / ${unit}`, 'Total Bayar Harian', 'MP Hadir', 'Upah / Porsi', 'Ket.']];
+        harianBody = data.dailyRows.map(r => [
+          r.tanggalLabel,
+          r.ekorVal !== null ? formatAngkaEkor(r.ekorVal) : '-',
+          r.tarifEkor > 0 ? formatRupiahDec(r.tarifEkor) : '-',
+          r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-',
+          r.mpLabel,
+          r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-',
+          r.ket
+        ]);
+        harianBody.push([
+          'TOTAL',
+          data.totalEkor > 0 ? formatAngkaEkor(data.totalEkor) : '-',
+          data.tarifEkor > 0 ? formatRupiahDec(data.tarifEkor) : '-',
+          formatRupiahDec(data.grandTotal),
+          `${data.totalHadir} hadir`,
+          '',
+          ''
+        ]);
+      }
 
       doc.autoTable({
         startY: curY + 4,
-        head: [['Tanggal', `Productivity (${unit})`, `Tarif / ${unit}`, 'Total Bayar Harian', 'MP Hadir', 'Upah / Porsi', 'Ket.']],
+        head: harianHead,
         body: harianBody,
-        styles: { fontSize: 7.8, cellPadding: 2 },
+        styles: { fontSize: 7.6, cellPadding: 2 },
         headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold' },
-        columnStyles: {
-          1: { halign: 'right' },
-          2: { halign: 'right' },
-          3: { halign: 'right', fontStyle: 'bold' },
-          4: { halign: 'center' },
-          5: { halign: 'right' },
-          6: { halign: 'center' }
-        },
+        columnStyles: data.isSpo
+          ? {
+              0: { cellWidth: 22 },
+              1: { cellWidth: 66 },
+              2: { halign: 'right' },
+              3: { halign: 'right', fontStyle: 'bold' },
+              4: { halign: 'center' },
+              5: { halign: 'right' }
+            }
+          : {
+              1: { halign: 'right' },
+              2: { halign: 'right' },
+              3: { halign: 'right', fontStyle: 'bold' },
+              4: { halign: 'center' },
+              5: { halign: 'right' },
+              6: { halign: 'center' }
+            },
         didParseCell: function(hookData) {
           if (hookData.row.index === harianBody.length - 1) {
             hookData.cell.styles.fillColor = [219, 234, 254];
