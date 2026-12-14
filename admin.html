@@ -1402,7 +1402,7 @@
                     onchange="toggleSpoItemCheck('${r.tanggal}', '${v.key}', this.checked)"
                     class="w-4 h-4 accent-teal-700 rounded cursor-pointer shrink-0">
                   <div class="min-w-0">
-                    <div class="text-[11px] font-bold ${isChecked ? 'text-teal-950' : 'text-slate-700'} truncate" title="${escapeHtmlAttr(displayLabel)}">${escapeHtmlAttr(displayLabel)}</div>
+                    <div class="text-xs font-bold leading-tight ${isChecked ? 'text-teal-950' : 'text-slate-700'}">${escapeHtmlAttr(displayLabel)}</div>
                     <div class="text-[10px] text-slate-500 font-mono">Rp ${rate.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/Kg</div>
                   </div>
                 </label>
@@ -1424,7 +1424,7 @@
                   <span class="text-[11px] font-extrabold text-teal-900">Dikerjakan MP (${r.spoActiveList.length}):</span>
                   ${activeNames || '<span class="text-[11px] text-slate-400 italic">Belum ada variabel diceklis</span>'}
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 min-w-[340px]">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 min-w-[360px]">
                   ${itemInputsHtml}
                 </div>
               </td>
