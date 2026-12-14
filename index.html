@@ -493,6 +493,36 @@
       box.textContent = msg;
     }
 
+    async function sendAbsenRequest(absenPayload) {
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'submitAbsen',
+            cabang: absenPayload.cabang,
+            data: absenPayload
+          })
+        });
+        return await res.json();
+      } catch (postErr) {
+        const qs = new URLSearchParams({
+          action: 'submitAbsen',
+          cabang: absenPayload.cabang,
+          tanggal: absenPayload.tanggal,
+          personelId: absenPayload.personelId,
+          nama: absenPayload.nama,
+          area: absenPayload.area,
+          shift: absenPayload.shift,
+          tipe: absenPayload.tipe,
+          jam: absenPayload.jam,
+          durasi: String(absenPayload.durasi || 8)
+        });
+        const resGet = await fetch(`${API_URL}?${qs.toString()}`);
+        return await resGet.json();
+      }
+    }
+
     async function kirimAbsenMasuk() {
       if (isSubmitting) return;
       if (getActiveSession()) {
@@ -517,26 +547,17 @@
       showAlert('ok', 'Sedang mencatat absen masuk...');
 
       try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'submitAbsen',
-            cabang: currentCabang,
-            data: {
-              cabang: currentCabang,
-              tanggal: tanggal,
-              personelId: personelId,
-              nama: nama,
-              area: area,
-              shift: shift,
-              tipe: 'MASUK',
-              jam: jam,
-              durasi: 8
-            }
-          })
+        const json = await sendAbsenRequest({
+          cabang: currentCabang,
+          tanggal: tanggal,
+          personelId: personelId,
+          nama: nama,
+          area: area,
+          shift: shift,
+          tipe: 'MASUK',
+          jam: jam,
+          durasi: 8
         });
-        const json = await res.json();
         if (json.status === 'ok') {
           setActiveSession({
             personelId: personelId,
@@ -553,7 +574,7 @@
           showAlert('err', `⚠️ ${json.message}`);
         }
       } catch (err) {
-        showAlert('err', 'Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.');
+        showAlert('err', `Gagal terhubung ke server (${err.message || 'Cek deployment GAS'}).`);
       } finally {
         isSubmitting = false;
         btnMasuk.disabled = false;
@@ -577,26 +598,17 @@
       showAlert('ok', 'Sedang mencatat absen pulang...');
 
       try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'submitAbsen',
-            cabang: currentCabang,
-            data: {
-              cabang: currentCabang,
-              tanggal: session.tanggal,
-              personelId: session.personelId,
-              nama: session.nama,
-              area: session.area || 'BONELES',
-              shift: session.shift,
-              tipe: 'PULANG',
-              jam: jamPulang,
-              durasi: 8
-            }
-          })
+        const json = await sendAbsenRequest({
+          cabang: currentCabang,
+          tanggal: session.tanggal,
+          personelId: session.personelId,
+          nama: session.nama,
+          area: session.area || 'BONELES',
+          shift: session.shift,
+          tipe: 'PULANG',
+          jam: jamPulang,
+          durasi: 8
         });
-        const json = await res.json();
         if (json.status === 'ok') {
           const finishedName = session.nama;
           const finishedShift = session.shift;
@@ -607,7 +619,7 @@
           showAlert('err', `⚠️ ${json.message}`);
         }
       } catch (err) {
-        showAlert('err', 'Gagal terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.');
+        showAlert('err', `Gagal terhubung ke server (${err.message || 'Cek deployment GAS'}).`);
       } finally {
         isSubmitting = false;
         renderSessionUI();
