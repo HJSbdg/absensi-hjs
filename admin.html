@@ -319,6 +319,7 @@
                 <th class="py-2.5 px-3 text-center">Hadir / Porsi</th>
                 <th class="py-2.5 px-3">Tanggal Kehadiran</th>
                 <th class="py-2.5 px-3 text-right">Total Upah (Rp)</th>
+                <th class="py-2.5 px-3 text-center">Kirim Slip</th>
               </tr>
             </thead>
             <tbody id="tbodyBoronganKaryawan" class="divide-y divide-slate-200"></tbody>
@@ -1360,6 +1361,72 @@
         renderPerJamUI();
       }
     }
+    function formatPhoneWA(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    }
+
+    function kirimSlipWA(nama) {
+      const p = personelList.find(x => String(x.nama).trim().toLowerCase() === String(nama).trim().toLowerCase());
+      const waNum = formatPhoneWA(p ? p.hp : '');
+      if (!waNum) {
+        return alert(`Nomor HP untuk "${nama}" belum diisi di Master Personel.`);
+      }
+
+      const data = computeBoronganData();
+      const k = data.karyawanRows.find(x => String(x.nama).trim().toLowerCase() === String(nama).trim().toLowerCase());
+      if (!k) return;
+
+      const unit = getUnitLabel();
+      const cabangLabel = currentCabang === 'banten' ? 'Banten' : 'Bandung';
+      const periodeStr = getPeriodeLabel();
+      const hasPartial = Math.abs(k.hadir - k.totalBobot) > 0.005;
+      const hadirText = hasPartial ? `${k.hadir}x (${k.totalBobot.toFixed(2)} porsi)` : `${k.hadir}x`;
+
+      // Map ringkasan harian untuk ambil output & jumlah MP per tanggal
+      const dailyMap = {};
+      data.dailyRows.forEach(d => { dailyMap[d.tanggal] = d; });
+
+      // Ambil rincian absensi khusus karyawan ini pada periode terpilih
+      const myLogs = data.logs.filter(l => String(l.nama).trim().toLowerCase() === String(nama).trim().toLowerCase());
+      const rincianLines = myLogs.map(l => {
+        const info = data.logCalcMap.get(l) || { weight: 1, upah: 0 };
+        const dRow = dailyMap[l.tanggal];
+        const tglShort = formatTanggalShort(l.tanggal).slice(0, -5);
+        const pct = Math.round(info.weight * 100);
+        const upahHari = info.upah > 0 ? formatRupiahRound(info.upah) : 'Rp 0';
+        const prodInfo = (dRow && dRow.ekorVal) ? `${formatAngkaEkor(dRow.ekorVal)} ${unit}` : '-';
+        const mpInfo = dRow ? `${dRow.mp} org` : '-';
+
+        return `• ${tglShort} (${pct}%): ${upahHari} (${prodInfo} / ${mpInfo})`;
+      });
+
+      const pesan = [
+        `*SLIP UPAH BORONGAN*`,
+        `*PT Hasna Jaya Sejahtera*`,
+        `────────────────────`,
+        `*Cabang*  : ${cabangLabel}`,
+        `*Area*    : ${k.areaLabel}`,
+        `*Periode* : ${periodeStr}`,
+        `*Nama*    : ${k.nama}`,
+        ``,
+        `*Rincian Harian:*`,
+        ...rincianLines,
+        `────────────────────`,
+        `*TOTAL HADIR : ${hadirText}*`,
+        `*TOTAL UPAH  : ${k.totalUpah > 0 ? formatRupiahRound(k.totalUpah) : 'Rp 0'}*`,
+        `────────────────────`,
+        `_Apabila ada selisih perhitungan atau pertanyaan, silakan konfirmasi ke admin operasional._`,
+        ``,
+        `Terima kasih atas kerja kerasnya! 🙏`
+      ].join('\n');
+
+      const url = `https://wa.me/${waNum}?text=${encodeURIComponent(pesan)}`;
+      window.open(url, '_blank');
+    }
 
     function renderBoronganUI() {
       const data = computeBoronganData();
@@ -1484,11 +1551,14 @@
 
       const tbodyKaryawan = document.getElementById('tbodyBoronganKaryawan');
       if (data.karyawanRows.length === 0) {
-        tbodyKaryawan.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data karyawan pada periode ini.</td></tr>';
+        tbodyKaryawan.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data karyawan pada periode ini.</td></tr>';
       } else {
         tbodyKaryawan.innerHTML = data.karyawanRows.map((k, i) => {
           const hasPartial = Math.abs(k.hadir - k.totalBobot) > 0.005;
           const hadirText = hasPartial ? `${k.hadir}x (${k.totalBobot.toFixed(2)} porsi)` : `${k.hadir}x`;
+          const pMatch = personelList.find(x => String(x.nama).trim().toLowerCase() === String(k.nama).trim().toLowerCase());
+          const hasPhone = !!formatPhoneWA(pMatch ? pMatch.hp : '');
+
           return `
           <tr class="hover:bg-slate-50">
             <td class="py-2 px-3 text-slate-500 font-semibold">${i + 1}</td>
@@ -1497,6 +1567,13 @@
             <td class="py-2 px-3 text-center font-bold text-blue-800">${hadirText}</td>
             <td class="py-2 px-3 text-slate-600 text-xs">${k.tanggalSet.join(', ')}</td>
             <td class="py-2 px-3 text-right font-bold text-slate-900">${k.totalUpah > 0 ? formatRupiahDec(k.totalUpah) : '-'}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button type="button"
+                onclick="kirimSlipWA('${escapeHtmlAttr(k.nama)}')"
+                class="${hasPhone ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-500 hover:bg-slate-300'} text-[11px] font-bold px-2.5 py-1 rounded-lg transition">
+                ${hasPhone ? 'Kirim WA' : 'No. HP Kosong'}
+              </button>
+            </td>
           </tr>
         `}).join('') + `
           <tr class="bg-slate-800 text-white font-extrabold">
@@ -1504,6 +1581,7 @@
             <td class="py-2.5 px-3 text-center">${data.totalHadir}x</td>
             <td class="py-2.5 px-3 text-xs font-normal">${getPeriodeLabel()}</td>
             <td class="py-2.5 px-3 text-right">${formatRupiahDec(data.grandTotal)}</td>
+            <td class="py-2.5 px-3"></td>
           </tr>
         `;
       }
