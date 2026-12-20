@@ -1201,22 +1201,46 @@
 
     function computeBoronganData() {
       const logs = getFilteredAbsensi();
+      const areaFilter = document.getElementById('rekapArea').value;
+      const isAllMode = areaFilter === 'ALL';
       const isSpo = isSpoMultiMode();
       const tarifRaw = document.getElementById('inputTarifEkor').value;
-      const tarifEkor = (!isSpo && tarifRaw !== '' && Number(tarifRaw) > 0) ? Number(tarifRaw) : 0;
+      const tarifInput = (tarifRaw !== '' && Number(tarifRaw) > 0) ? Number(tarifRaw) : 0;
 
-      const byDate = {};
+      // Kelompokkan log berdasarkan Tanggal + Area (biar mode Semua Area nggak campur aduk)
+      const byGroup = {};
       logs.forEach(log => {
-        if (!byDate[log.tanggal]) byDate[log.tanggal] = [];
-        byDate[log.tanggal].push(log);
+        const logArea = String(log.area || 'BONELES').trim().toUpperCase();
+        const groupKey = isAllMode ? `${log.tanggal}__${logArea}` : log.tanggal;
+        if (!byGroup[groupKey]) {
+          byGroup[groupKey] = { tgl: log.tanggal, area: logArea, logs: [] };
+        }
+        byGroup[groupKey].logs.push(log);
       });
 
       const logCalcMap = new Map();
-      const sortedDates = Object.keys(byDate).sort();
+      const sortedGroupKeys = Object.keys(byGroup).sort((a, b) => {
+        const ga = byGroup[a], gb = byGroup[b];
+        return ga.tgl.localeCompare(gb.tgl) || ga.area.localeCompare(gb.area);
+      });
 
-      const dailyRows = sortedDates.map(tgl => {
-        const dayLogs = byDate[tgl];
+      const dailyRows = sortedGroupKeys.map(groupKey => {
+        const { tgl, area: rowArea, logs: dayLogs } = byGroup[groupKey];
         const mp = dayLogs.length;
+        const rowIsSpo = isAllMode ? (rowArea === 'SPO') : isSpo;
+        const rowUnit = (rowArea === 'PACKING AU' || rowArea === 'SPO') ? 'Kg' : 'Ekor';
+
+        // Tarif otomatis sesuai area masing-masing saat mode Semua Area
+        let rowTarif = 0;
+        if (!rowIsSpo) {
+          if (isAllMode) {
+            rowTarif = (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea])
+              ? Number(DEFAULT_TARIF_SK[currentCabang][rowArea])
+              : tarifInput;
+          } else {
+            rowTarif = tarifInput;
+          }
+        }
 
         const normalDurations = [];
         dayLogs.forEach(l => {
@@ -1234,17 +1258,19 @@
             w = Math.min(1, Number(l.jamKhusus) / shiftBenchmark);
           }
           totalWeight += w;
-          logCalcMap.set(l, { weight: w, benchmark: shiftBenchmark, upah: 0 });
+          logCalcMap.set(l, { weight: w, benchmark: shiftBenchmark, upah: 0, area: rowArea, unit: rowUnit });
         });
 
-        const saved = productivityMap[getProdKey(tgl)] || { ekor: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+        // Kunci productivity selalu ngikutin cabang + area asli + tanggal
+        const prodKey = `${currentCabang}__${rowArea}__${tgl}`;
+        const saved = productivityMap[prodKey] || { ekor: '', ket: 'Online', spoItems: {}, spoChecked: {} };
         let ekorVal = null;
         let totalBayar = 0;
         let spoBreakdown = [];
         let spoActiveList = [];
         let spoSummaryText = '';
 
-        if (isSpo) {
+        if (rowIsSpo) {
           const itemsObj = saved.spoItems || {};
           const checkedObj = saved.spoChecked || {};
           let sumKg = 0;
@@ -1269,7 +1295,7 @@
           spoSummaryText = spoActiveList.map(b => `${b.label}${b.qty > 0 ? ' (' + b.qty + 'kg)' : ''}`).join(', ');
         } else {
           ekorVal = saved.ekor !== '' && !isNaN(Number(saved.ekor)) ? Number(saved.ekor) : null;
-          totalBayar = (ekorVal !== null && tarifEkor > 0) ? ekorVal * tarifEkor : 0;
+          totalBayar = (ekorVal !== null && rowTarif > 0) ? ekorVal * rowTarif : 0;
         }
 
         const upahPerOrang = totalWeight > 0 ? totalBayar / totalWeight : 0;
@@ -1283,11 +1309,15 @@
         const mpLabel = hasPartial ? `${mp} org (${totalWeight.toFixed(2)} porsi)` : `${mp} org`;
 
         return {
+          groupKey,
+          area: rowArea,
+          unit: rowUnit,
+          isSpoRow: rowIsSpo,
           tanggal: tgl,
-          tanggalLabel: formatTanggalShort(tgl),
+          tanggalLabel: isAllMode ? `${formatTanggalShort(tgl)} [${rowArea}]` : formatTanggalShort(tgl),
           ekorRaw: saved.ekor || '',
           ekorVal,
-          tarifEkor,
+          tarifEkor: rowTarif,
           totalBayar,
           mp,
           totalWeight,
@@ -1304,7 +1334,7 @@
       });
 
       const dailyUpahMap = {};
-      dailyRows.forEach(r => { dailyUpahMap[r.tanggal] = r.upahPerOrang; });
+      dailyRows.forEach(r => { dailyUpahMap[r.groupKey] = r.upahPerOrang; });
 
       const byPerson = {};
       logs.forEach(log => {
@@ -1340,8 +1370,9 @@
 
       return {
         isSpo,
+        isAllMode,
         logs,
-        tarifEkor,
+        tarifEkor: tarifInput,
         dailyRows,
         karyawanRows,
         dailyUpahMap,
@@ -1380,28 +1411,28 @@
       const k = data.karyawanRows.find(x => String(x.nama).trim().toLowerCase() === String(nama).trim().toLowerCase());
       if (!k) return;
 
-      const unit = getUnitLabel();
       const cabangLabel = currentCabang === 'banten' ? 'Banten' : 'Bandung';
       const periodeStr = getPeriodeLabel();
       const hasPartial = Math.abs(k.hadir - k.totalBobot) > 0.005;
       const hadirText = hasPartial ? `${k.hadir}x (${k.totalBobot.toFixed(2)} porsi)` : `${k.hadir}x`;
 
-      // Map ringkasan harian untuk ambil output & jumlah MP per tanggal
       const dailyMap = {};
-      data.dailyRows.forEach(d => { dailyMap[d.tanggal] = d; });
+      data.dailyRows.forEach(d => { dailyMap[d.groupKey] = d; });
 
-      // Ambil rincian absensi khusus karyawan ini pada periode terpilih
       const myLogs = data.logs.filter(l => String(l.nama).trim().toLowerCase() === String(nama).trim().toLowerCase());
       const rincianLines = myLogs.map(l => {
+        const logArea = String(l.area || 'BONELES').trim().toUpperCase();
+        const gKey = data.isAllMode ? `${l.tanggal}__${logArea}` : l.tanggal;
         const info = data.logCalcMap.get(l) || { weight: 1, upah: 0 };
-        const dRow = dailyMap[l.tanggal];
+        const dRow = dailyMap[gKey];
         const tglShort = formatTanggalShort(l.tanggal).slice(0, -5);
         const pct = Math.round(info.weight * 100);
         const upahHari = info.upah > 0 ? formatRupiahRound(info.upah) : 'Rp 0';
-        const prodInfo = (dRow && dRow.ekorVal) ? `${formatAngkaEkor(dRow.ekorVal)} ${unit}` : '-';
+        const rowUnit = dRow ? dRow.unit : ((logArea === 'PACKING AU' || logArea === 'SPO') ? 'Kg' : 'Ekor');
+        const prodInfo = (dRow && dRow.ekorVal) ? `${formatAngkaEkor(dRow.ekorVal)} ${rowUnit}` : '-';
         const mpInfo = dRow ? `${dRow.mp} org` : '-';
 
-        return `• ${tglShort} (${pct}%): ${upahHari} (${prodInfo} / ${mpInfo})`;
+        return `• ${tglShort} [${logArea}] (${pct}%): ${upahHari} (${prodInfo} / ${mpInfo})`;
       });
 
       const pesan = [
@@ -1421,7 +1452,7 @@
         `────────────────────`,
         `_Apabila ada selisih perhitungan atau pertanyaan, silakan konfirmasi ke admin operasional._`,
         ``,
-        `Terima kasih atas kerja kerasnya! 🙏`
+        `Terima kasih atas kerja kerasnya!`
       ].join('\n');
 
       const url = `https://wa.me/${waNum}?text=${encodeURIComponent(pesan)}`;
