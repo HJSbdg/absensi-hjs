@@ -180,7 +180,7 @@
           <!-- Input Tarif Borongan Tunggal (Boneles / Packing AU) -->
           <div id="boxTarifEkor">
             <label id="lblTarifSatuan" class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
-            <input type="number" step="0.01" id="inputTarifEkor" oninput="renderRekap()" placeholder="Contoh: 934" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
+            <input type="number" step="0.01" id="inputTarifEkor" oninput="onTarifManualInput(this.value)" placeholder="Contoh: 934" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
           </div>
 
           <!-- Info Ringkas Multi-Variabel SPO -->
@@ -540,6 +540,25 @@
     const CUSTOM_AREAS_KEY = 'hjs_custom_areas_v1';
     let customAreasMap = JSON.parse(localStorage.getItem(CUSTOM_AREAS_KEY)) || {};
 
+    const SAVED_TARIF_KEY = 'hjs_saved_tarif_v1';
+    let savedTarifMap = JSON.parse(localStorage.getItem(SAVED_TARIF_KEY)) || {};
+
+    function saveTarifOverride(cabang, area, val) {
+      if (!savedTarifMap[cabang]) savedTarifMap[cabang] = {};
+      if (val !== '' && !isNaN(Number(val)) && Number(val) > 0) {
+        savedTarifMap[cabang][area] = Number(val);
+      } else {
+        delete savedTarifMap[cabang][area];
+      }
+      localStorage.setItem(SAVED_TARIF_KEY, JSON.stringify(savedTarifMap));
+    }
+
+    function onTarifManualInput(val) {
+      const area = document.getElementById('rekapArea').value;
+      saveTarifOverride(currentCabang, area, val);
+      renderRekap();
+    }
+
     function saveCustomAreas() {
       localStorage.setItem(CUSTOM_AREAS_KEY, JSON.stringify(customAreasMap));
     }
@@ -822,18 +841,21 @@
     function applyDefaultTarifForSelection() {
       const area = document.getElementById('rekapArea').value;
       const custom = findCustomArea(area);
+      const override = savedTarifMap[currentCabang] && savedTarifMap[currentCabang][area];
+
       if (custom) {
         if (custom.skema === 'PER_JAM') {
           document.getElementById('skemaUpah').value = 'PER_JAM';
-          document.getElementById('inputTarif').value = custom.tarif || '';
+          document.getElementById('inputTarif').value = override || custom.tarif || '';
         } else {
           document.getElementById('skemaUpah').value = 'BORONGAN';
-          document.getElementById('inputTarifEkor').value = custom.tarif || '';
+          document.getElementById('inputTarifEkor').value = override || custom.tarif || '';
         }
         toggleSkemaUI();
         return;
       }
-      const def = (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][area]) || '';
+
+      const def = override || (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][area]) || '';
       document.getElementById('inputTarifEkor').value = def;
     }
 
@@ -1444,8 +1466,11 @@
         let rowTarif = 0;
         if (!rowIsSpo) {
           if (isAllMode) {
+            const overrideRow = savedTarifMap[currentCabang] && savedTarifMap[currentCabang][rowArea];
             const customRow = findCustomArea(rowArea);
-            if (customRow && customRow.tarif > 0) {
+            if (overrideRow) {
+              rowTarif = Number(overrideRow);
+            } else if (customRow && customRow.tarif > 0) {
               rowTarif = Number(customRow.tarif);
             } else if (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea]) {
               rowTarif = Number(DEFAULT_TARIF_SK[currentCabang][rowArea]);
