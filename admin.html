@@ -129,7 +129,13 @@
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Filter Area</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-600">Filter Area</label>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="openModalArea()" class="text-[10px] font-extrabold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 px-1.5 py-0.5 rounded transition">+ Area</button>
+                <button type="button" id="btnHapusAreaCustom" onclick="deleteActiveCustomArea()" class="hidden text-[10px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-1.5 py-0.5 rounded transition">Hapus</button>
+              </div>
+            </div>
             <select id="rekapArea" onchange="onRekapAreaChange(); renderRekap();" class="w-full border-2 border-indigo-600 bg-indigo-50/50 text-indigo-950 rounded-lg px-3 py-2 text-sm font-bold">
               <option value="BONELES" selected>BONELES</option>
               <option value="SPO">SPO</option>
@@ -429,6 +435,51 @@
     </div>
   </div>
 
+  <!-- Modal Tambah Area Baru -->
+  <div id="modalArea" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-800">Tambah Area Baru</h3>
+        <button type="button" onclick="closeModalArea()" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none">&times;</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Nama Area</label>
+        <input type="text" id="areaFormNama" placeholder="Contoh: DIRTY AREA" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm uppercase font-bold focus:ring-2 focus:ring-indigo-600 outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Skema Upah</label>
+        <select id="areaFormSkema" onchange="toggleAreaModalFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold">
+          <option value="BORONGAN_EKOR">Borongan — Per Ekor / Unit</option>
+          <option value="BORONGAN_KG">Borongan — Per Kg</option>
+          <option value="PER_JAM">Kontrak — Per Jam</option>
+          <option value="MULTI_ITEM">Borongan — Multi-Item (seperti SPO)</option>
+        </select>
+      </div>
+
+      <!-- Input Tarif Tunggal -->
+      <div id="areaModalSingleTarif">
+        <label id="lblAreaFormTarif" class="block text-xs font-bold text-slate-600 mb-1">Harga Upah / Ekor (Rp)</label>
+        <input type="number" step="0.01" id="areaFormTarif" placeholder="Contoh: 71" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950 outline-none">
+      </div>
+
+      <!-- Input Multi-Item -->
+      <div id="areaModalMultiBox" class="hidden space-y-2 bg-teal-50/60 border border-teal-200 rounded-xl p-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold text-teal-900">Daftar Item & Tarif (Rp/Kg)</label>
+          <button type="button" onclick="addAreaModalItemRow()" class="text-[11px] font-bold bg-teal-700 hover:bg-teal-800 text-white px-2.5 py-1 rounded-lg">+ Tambah Item</button>
+        </div>
+        <div id="areaModalItemsList" class="space-y-2"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModalArea()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+        <button type="button" onclick="saveNewArea()" class="px-4 py-2 text-xs font-bold bg-indigo-700 text-white rounded-lg hover:bg-indigo-800">Simpan Area</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbz5T5r0YkdpxHjZ8YbzvnmIDPXVbvwVyh_mHaCS_HzJoDqP-ZwIOkENnk0-cSkNZ-Ri/exec';
     const ADMIN_PIN = '1234';
@@ -484,6 +535,145 @@
     let absensiList  = [];
     let productivityMap = JSON.parse(localStorage.getItem('hjs_productivity_v2')) || {};
     let spoVariantsList = JSON.parse(localStorage.getItem(SPO_VARIANTS_KEY)) || DEFAULT_SPO_VARIANTS.map(v => ({ ...v }));
+
+    // ==================== CUSTOM AREA DINAMIS ====================
+    const CUSTOM_AREAS_KEY = 'hjs_custom_areas_v1';
+    let customAreasMap = JSON.parse(localStorage.getItem(CUSTOM_AREAS_KEY)) || {};
+
+    function saveCustomAreas() {
+      localStorage.setItem(CUSTOM_AREAS_KEY, JSON.stringify(customAreasMap));
+    }
+
+    function getCustomAreasForCabang(cabang = currentCabang) {
+      return customAreasMap[cabang] || [];
+    }
+
+    function findCustomArea(areaName, cabang = currentCabang) {
+      const target = String(areaName || '').trim().toUpperCase();
+      return getCustomAreasForCabang(cabang).find(a => a.name === target) || null;
+    }
+
+    function renderAreaDropdown() {
+      const sel = document.getElementById('rekapArea');
+      if (!sel) return;
+      const prev = sel.value;
+      const customs = getCustomAreasForCabang();
+
+      sel.innerHTML = [
+        '<option value="BONELES">BONELES</option>',
+        '<option value="SPO">SPO</option>',
+        '<option value="PACKING AU">PACKING AU</option>',
+        ...customs.map(a => `<option value="${escapeHtmlAttr(a.name)}">${escapeHtmlAttr(a.name)}</option>`),
+        '<option value="ALL">Semua Area</option>'
+      ].join('');
+
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = 'BONELES';
+      }
+
+      const btnHapus = document.getElementById('btnHapusAreaCustom');
+      if (btnHapus) btnHapus.classList.toggle('hidden', !findCustomArea(sel.value));
+    }
+
+    function openModalArea() {
+      document.getElementById('areaFormNama').value = '';
+      document.getElementById('areaFormSkema').value = 'BORONGAN_EKOR';
+      document.getElementById('areaFormTarif').value = '';
+      document.getElementById('areaModalItemsList').innerHTML = '';
+      addAreaModalItemRow();
+      toggleAreaModalFields();
+      const modal = document.getElementById('modalArea');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModalArea() {
+      const modal = document.getElementById('modalArea');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleAreaModalFields() {
+      const skema = document.getElementById('areaFormSkema').value;
+      const isMulti = skema === 'MULTI_ITEM';
+      document.getElementById('areaModalSingleTarif').classList.toggle('hidden', isMulti);
+      document.getElementById('areaModalMultiBox').classList.toggle('hidden', !isMulti);
+
+      const lbl = document.getElementById('lblAreaFormTarif');
+      if (skema === 'BORONGAN_EKOR') lbl.textContent = 'Harga Upah / Ekor atau Unit (Rp)';
+      else if (skema === 'BORONGAN_KG') lbl.textContent = 'Harga Upah / Kg (Rp)';
+      else if (skema === 'PER_JAM') lbl.textContent = 'Harga Upah / Jam (Rp)';
+    }
+
+    function addAreaModalItemRow() {
+      const list = document.getElementById('areaModalItemsList');
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-1.5 area-multi-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Nama item" class="flex-1 border border-slate-300 bg-white rounded px-2 py-1 text-xs font-semibold area-item-label">
+        <input type="number" step="0.01" placeholder="Rp/Kg" class="w-24 border border-teal-400 bg-white rounded px-2 py-1 text-xs font-mono font-bold area-item-rate">
+        <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 text-sm">&times;</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function saveNewArea() {
+      const name = document.getElementById('areaFormNama').value.trim().toUpperCase();
+      if (!name) return alert('Nama Area wajib diisi!');
+      if (['BONELES', 'SPO', 'PACKING AU', 'ALL'].includes(name)) {
+        return alert('Nama area bawaan sudah ada!');
+      }
+
+      const skema = document.getElementById('areaFormSkema').value;
+      const newArea = {
+        name,
+        skema,
+        unit: skema === 'BORONGAN_KG' || skema === 'MULTI_ITEM' ? 'Kg' : (skema === 'PER_JAM' ? 'Jam' : 'Ekor'),
+        tarif: 0,
+        items: []
+      };
+
+      if (skema === 'MULTI_ITEM') {
+        const rows = document.querySelectorAll('#areaModalItemsList .area-multi-row');
+        rows.forEach((r, i) => {
+          const label = r.querySelector('.area-item-label').value.trim();
+          const rate = Number(r.querySelector('.area-item-rate').value) || 0;
+          if (label) {
+            newArea.items.push({ key: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${i}_${Date.now()}`, label, rate, isDefault: false });
+          }
+        });
+        if (!newArea.items.length) return alert('Minimal isi 1 item untuk skema Multi-Item!');
+      } else {
+        newArea.tarif = Number(document.getElementById('areaFormTarif').value) || 0;
+      }
+
+      if (!customAreasMap[currentCabang]) customAreasMap[currentCabang] = [];
+      const existingIdx = customAreasMap[currentCabang].findIndex(a => a.name === name);
+      if (existingIdx !== -1) customAreasMap[currentCabang][existingIdx] = newArea;
+      else customAreasMap[currentCabang].push(newArea);
+
+      saveCustomAreas();
+      closeModalArea();
+      renderAreaDropdown();
+
+      document.getElementById('rekapArea').value = name;
+      onRekapAreaChange();
+      renderRekap();
+    }
+
+    function deleteActiveCustomArea() {
+      const sel = document.getElementById('rekapArea').value;
+      const found = findCustomArea(sel);
+      if (!found) return;
+      if (!confirm(`Hapus area custom "${sel}" dari cabang ${currentCabang.toUpperCase()}?`)) return;
+      customAreasMap[currentCabang] = getCustomAreasForCabang().filter(a => a.name !== sel);
+      saveCustomAreas();
+      renderAreaDropdown();
+      onRekapAreaChange();
+      renderRekap();
+    }
 
     function saveSpoVariants() {
       localStorage.setItem(SPO_VARIANTS_KEY, JSON.stringify(spoVariantsList));
@@ -624,11 +814,25 @@
 
     function getUnitLabel() {
       const area = document.getElementById('rekapArea').value;
+      const custom = findCustomArea(area);
+      if (custom) return custom.unit;
       return (area === 'PACKING AU' || area === 'SPO') ? 'Kg' : 'Ekor';
     }
 
     function applyDefaultTarifForSelection() {
       const area = document.getElementById('rekapArea').value;
+      const custom = findCustomArea(area);
+      if (custom) {
+        if (custom.skema === 'PER_JAM') {
+          document.getElementById('skemaUpah').value = 'PER_JAM';
+          document.getElementById('inputTarif').value = custom.tarif || '';
+        } else {
+          document.getElementById('skemaUpah').value = 'BORONGAN';
+          document.getElementById('inputTarifEkor').value = custom.tarif || '';
+        }
+        toggleSkemaUI();
+        return;
+      }
       const def = (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][area]) || '';
       document.getElementById('inputTarifEkor').value = def;
     }
@@ -678,21 +882,25 @@
         : 'INV/HJS-MBU/2026/12/001';
     }
 
-    function onAdminCabangChange() {
-      currentCabang = document.getElementById('adminCabang').value;
-      localStorage.setItem(CABANG_KEY, currentCabang);
-      updateCabangUI();
-      applyDefaultTarifForSelection();
-      updateUnitLabelsUI();
-      loadLocalForCabang();
-      renderPersonelTable();
-      renderRekap();
-      syncFromCloud();
-    }
+  function onAdminCabangChange() {
+  currentCabang = document.getElementById('adminCabang').value;
+  localStorage.setItem(CABANG_KEY, currentCabang);
+  updateCabangUI();
+  renderAreaDropdown(); // <-- tambah baris ini
+  applyDefaultTarifForSelection();
+  updateUnitLabelsUI();
+  loadLocalForCabang();
+  renderPersonelTable();
+  renderRekap();
+  syncFromCloud();
+}
 
     function onRekapAreaChange() {
       const area = document.getElementById('rekapArea').value;
-      if (area === 'PACKING AU') {
+      const custom = findCustomArea(area);
+      if (custom) {
+        document.getElementById('subAreaDoc').value = `${custom.name} (Produksi RPA)`;
+      } else if (area === 'PACKING AU') {
         document.getElementById('subAreaDoc').value = 'Packing AU (Produksi RPA)';
       } else if (area === 'SPO') {
         document.getElementById('subAreaDoc').value = 'Boneless Lanjutan - SPO (Multi-Variabel Clean)';
@@ -701,6 +909,8 @@
       } else {
         document.getElementById('subAreaDoc').value = 'Boneless, SPO & Packing AU (Produksi RPA)';
       }
+      const btnHapus = document.getElementById('btnHapusAreaCustom');
+      if (btnHapus) btnHapus.classList.toggle('hidden', !custom);
       applyDefaultTarifForSelection();
       updateUnitLabelsUI();
     }
@@ -2051,6 +2261,7 @@
       doc.save(`${noInv.replace(/\//g, '_')}.pdf`);
     }
 
+    renderAreaDropdown();
     updateCabangUI();
     applyDefaultTarifForSelection();
     updateUnitLabelsUI();
