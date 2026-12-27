@@ -127,7 +127,7 @@
 
       <!-- Pengaturan Periode, Area & Skema Upah -->
       <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-bold text-slate-600">Filter Area</label>
@@ -177,13 +177,7 @@
             <input type="month" id="inputBulan" onchange="renderRekap()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
           </div>
 
-          <!-- Input Tarif Borongan Tunggal (Boneles / Packing AU) -->
-          <div id="boxTarifEkor">
-            <label id="lblTarifSatuan" class="block text-xs font-bold text-slate-600 mb-1">Tarif / Ekor (Rp)</label>
-            <input type="number" step="0.01" id="inputTarifEkor" oninput="onTarifManualInput(this.value)" placeholder="Contoh: 934" class="w-full border border-emerald-400 bg-emerald-50/40 rounded-lg px-3 py-2 text-sm font-bold text-emerald-950">
-          </div>
-
-          <!-- Info Ringkas Multi-Variabel SPO -->
+                              <!-- Info Ringkas Multi-Variabel SPO -->
           <div id="boxSpoTarifBadge" class="hidden">
             <label class="block text-xs font-bold text-teal-800 mb-1">Skema Tarif SPO</label>
             <div id="spoActiveCountBadge" class="w-full border border-teal-300 bg-teal-50 rounded-lg px-3 py-2 text-xs font-extrabold text-teal-900">
@@ -849,14 +843,10 @@
           document.getElementById('inputTarif').value = override || custom.tarif || '';
         } else {
           document.getElementById('skemaUpah').value = 'BORONGAN';
-          document.getElementById('inputTarifEkor').value = override || custom.tarif || '';
         }
         toggleSkemaUI();
         return;
       }
-
-      const def = override || (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][area]) || '';
-      document.getElementById('inputTarifEkor').value = def;
     }
 
     function updateUnitLabelsUI() {
@@ -864,7 +854,8 @@
       const isSpo = isSpoMultiMode();
       const isBorongan = document.getElementById('skemaUpah').value === 'BORONGAN';
 
-      document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan || isSpo);
+      // Hapus / comment baris ini di toggleSkemaUI() dan updateUnitLabelsUI():
+// document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan || isSpo);
       document.getElementById('boxSpoTarifBadge').classList.toggle('hidden', !isBorongan || !isSpo);
       document.getElementById('panelSpoRates').classList.toggle('hidden', !isBorongan || !isSpo);
 
@@ -872,9 +863,8 @@
         renderSpoRateInputs();
       }
 
-      document.getElementById('lblTarifSatuan').textContent = `Tarif / ${unit} (Rp)`;
       document.getElementById('thProdUnit').textContent = isSpo ? 'Ceklis Pekerjaan & Productivity SPO (Kg)' : `Productivity (${unit})`;
-      document.getElementById('thTarifUnit').textContent = isSpo ? 'Total Kg' : `Tarif / ${unit}`;
+      document.getElementById('thTarifUnit').textContent = isSpo ? 'Total Kg' : 'Tarif Satuan';
       document.getElementById('btnResetProd').textContent = `Reset Input ${unit} Periode Ini`;
       document.getElementById('subTitleTable1').textContent = isSpo
         ? 'Ceklis variabel yang dikerjakan MP hari itu & isi angka Kg dari MBU, lalu klik Simpan ke Cloud'
@@ -1055,11 +1045,10 @@
             });
           }
           if (Array.isArray(json.rekapHarian) && json.rekapHarian.length > 0) {
-            const activeArea = document.getElementById('rekapArea').value;
             json.rekapHarian.forEach(item => {
               const areaItem = String(item.area || 'BONELES').toUpperCase();
               const key = `${currentCabang}__${areaItem}__${item.tanggal}`;
-              if (!productivityMap[key]) productivityMap[key] = { ekor: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+              if (!productivityMap[key]) productivityMap[key] = { ekor: '', tarif: '', ket: 'Online', spoItems: {}, spoChecked: {} };
               productivityMap[key].ekor = item.ekor;
 
               if (areaItem === 'SPO') {
@@ -1067,8 +1056,8 @@
                 productivityMap[key].ket = parsed ? 'Online' : (item.ket || 'Online');
               } else {
                 productivityMap[key].ket = item.ket || 'Online';
-                if (item.tarif > 0 && areaItem === activeArea && !document.getElementById('inputTarifEkor').value) {
-                  document.getElementById('inputTarifEkor').value = item.tarif;
+                if (item.tarif > 0 && !productivityMap[key].tarif) {
+                  productivityMap[key].tarif = item.tarif;
                 }
               }
             });
@@ -1124,7 +1113,7 @@
               },
               harian: rekapData.dailyRows.map(r => ({
                 ...r,
-                area: areaSelected === 'ALL' ? 'BONELES' : areaSelected,
+                area: r.area,
                 ket: rekapData.isSpo ? serializeSpoKet(r) : r.ket
               })),
               karyawan: rekapData.karyawanRows.map(k => ({
@@ -1306,7 +1295,6 @@
       const isSpo = isSpoMultiMode();
       document.getElementById('panelBorongan').classList.toggle('hidden', !isBorongan);
       document.getElementById('panelPerJam').classList.toggle('hidden', isBorongan);
-      document.getElementById('boxTarifEkor').classList.toggle('hidden', !isBorongan || isSpo);
       document.getElementById('boxSpoTarifBadge').classList.toggle('hidden', !isBorongan || !isSpo);
       document.getElementById('panelSpoRates').classList.toggle('hidden', !isBorongan || !isSpo);
       document.getElementById('boxTarifJam').classList.toggle('hidden', isBorongan);
@@ -1395,9 +1383,23 @@
       renderRekap();
     }
 
-    function updateProductivityInput(tgl, field, val) {
-      const entry = ensureSpoEntry(tgl);
-      entry[field] = val;
+    function updateProductivityInput(tgl, field, val, areaName = null) {
+      const targetArea = areaName || document.getElementById('rekapArea').value;
+      const key = `${currentCabang}__${targetArea}__${tgl}`;
+      if (!productivityMap[key]) {
+        productivityMap[key] = { ekor: '', tarif: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+      }
+      productivityMap[key][field] = val;
+      saveLocal();
+      renderRekap();
+    }
+
+    function updateTarifHarianInput(tgl, areaName, val) {
+      const key = `${currentCabang}__${areaName}__${tgl}`;
+      if (!productivityMap[key]) {
+        productivityMap[key] = { ekor: '', tarif: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+      }
+      productivityMap[key].tarif = val;
       saveLocal();
       renderRekap();
     }
@@ -1436,8 +1438,6 @@
       const areaFilter = document.getElementById('rekapArea').value;
       const isAllMode = areaFilter === 'ALL';
       const isSpo = isSpoMultiMode();
-      const tarifRaw = document.getElementById('inputTarifEkor').value;
-      const tarifInput = (tarifRaw !== '' && Number(tarifRaw) > 0) ? Number(tarifRaw) : 0;
 
       // Kelompokkan log berdasarkan Tanggal + Area (biar mode Semua Area nggak campur aduk)
       const byGroup = {};
@@ -1461,27 +1461,7 @@
         const mp = dayLogs.length;
         const rowIsSpo = isAllMode ? (rowArea === 'SPO') : isSpo;
         const rowUnit = (rowArea === 'PACKING AU' || rowArea === 'SPO') ? 'Kg' : 'Ekor';
-
-        // Tarif otomatis sesuai area masing-masing saat mode Semua Area
-        let rowTarif = 0;
-        if (!rowIsSpo) {
-          if (isAllMode) {
-            const overrideRow = savedTarifMap[currentCabang] && savedTarifMap[currentCabang][rowArea];
-            const customRow = findCustomArea(rowArea);
-            if (overrideRow) {
-              rowTarif = Number(overrideRow);
-            } else if (customRow && customRow.tarif > 0) {
-              rowTarif = Number(customRow.tarif);
-            } else if (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea]) {
-              rowTarif = Number(DEFAULT_TARIF_SK[currentCabang][rowArea]);
-            } else {
-              rowTarif = tarifInput;
-            }
-          } else {
-            rowTarif = tarifInput;
-          }
-        }
-
+      
         const normalDurations = [];
         dayLogs.forEach(l => {
           if (l.jamKhusus === '' || l.jamKhusus === null || l.jamKhusus === undefined) {
@@ -1503,7 +1483,22 @@
 
         // Kunci productivity selalu ngikutin cabang + area asli + tanggal
         const prodKey = `${currentCabang}__${rowArea}__${tgl}`;
-        const saved = productivityMap[prodKey] || { ekor: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+        const saved = productivityMap[prodKey] || { ekor: '', tarif: '', ket: 'Online', spoItems: {}, spoChecked: {} };
+
+        let rowTarif = 0;
+        if (!rowIsSpo) {
+          if (saved.tarif !== undefined && saved.tarif !== '' && !isNaN(Number(saved.tarif))) {
+            rowTarif = Number(saved.tarif);
+          } else {
+            const customRow = findCustomArea(rowArea);
+            if (customRow && customRow.tarif > 0) {
+              rowTarif = Number(customRow.tarif);
+            } else if (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea]) {
+              rowTarif = Number(DEFAULT_TARIF_SK[currentCabang][rowArea]);
+            }
+          }
+        }
+
         let ekorVal = null;
         let totalBayar = 0;
         let spoBreakdown = [];
@@ -1612,7 +1607,7 @@
         isSpo,
         isAllMode,
         logs,
-        tarifEkor: tarifInput,
+        tarifEkor: 0,
         dailyRows,
         karyawanRows,
         dailyUpahMap,
@@ -1772,7 +1767,7 @@
               <td class="py-3 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'}</td>
               <td class="py-3 px-3 text-center">
                 <input type="text" value="${escapeHtmlAttr(r.ket)}"
-                  onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value)"
+                  onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value, '${r.area}')"
                   class="w-20 text-center border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-600">
               </td>
             </tr>
@@ -1789,21 +1784,32 @@
           </tr>
         `;
       } else {
+        const uniqueTarifs = [...new Set(data.dailyRows.map(r => r.tarifEkor).filter(t => t > 0))];
+        const tarifBadgeText = uniqueTarifs.length > 1
+          ? 'Mix Tarif'
+          : (uniqueTarifs.length === 1 ? `${formatRupiahDec(uniqueTarifs[0])} / ${unit}` : 'Belum Diisi');
+
+        document.getElementById('borTarifLabel').textContent = tarifBadgeText;
+
         tbodyHarian.innerHTML = data.dailyRows.map(r => `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${r.tanggalLabel}</td>
             <td class="py-2 px-3 text-center">
-              <input type="number" step="0.0001" value="${r.ekorRaw}" placeholder="Isi ${unit}"
-                onchange="updateProductivityInput('${r.tanggal}', 'ekor', this.value)"
-                class="w-36 text-center border border-amber-300 bg-amber-50/50 focus:bg-white focus:border-blue-600 rounded-lg px-2 py-1 font-mono font-bold text-slate-800 text-xs">
+              <input type="number" step="0.0001" value="${r.ekorRaw}" placeholder="Isi ${r.unit}"
+                onchange="updateProductivityInput('${r.tanggal}', 'ekor', this.value, '${r.area}')"
+                class="w-32 text-center border border-amber-300 bg-amber-50/50 focus:bg-white focus:border-blue-600 rounded-lg px-2 py-1 font-mono font-bold text-slate-800 text-xs">
             </td>
-            <td class="py-2.5 px-3 text-right font-mono text-slate-600">${r.tarifEkor > 0 ? formatRupiahDec(r.tarifEkor) : '-'}</td>
+            <td class="py-2 px-3 text-right">
+              <input type="number" step="0.01" value="${r.tarifEkor > 0 ? r.tarifEkor : ''}" placeholder="Tarif"
+                onchange="updateTarifHarianInput('${r.tanggal}', '${r.area}', this.value)"
+                class="w-24 text-right border border-emerald-400 bg-emerald-50/50 focus:bg-white focus:border-emerald-600 rounded-lg px-2 py-1 font-mono font-bold text-emerald-900 text-xs">
+            </td>
             <td class="py-2.5 px-3 text-right font-bold text-slate-800">${r.totalBayar > 0 ? formatRupiahDec(r.totalBayar) : '-'}</td>
             <td class="py-2.5 px-3 text-center font-bold text-blue-800">${r.mpLabel}</td>
             <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${r.upahPerOrang > 0 ? formatRupiahDec(r.upahPerOrang) : '-'}</td>
             <td class="py-2 px-3 text-center">
               <input type="text" value="${escapeHtmlAttr(r.ket)}"
-                onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value)"
+                onchange="updateProductivityInput('${r.tanggal}', 'ket', this.value, '${r.area}')"
                 class="w-20 text-center border border-slate-200 rounded px-1.5 py-0.5 text-xs text-slate-600">
             </td>
           </tr>
@@ -1811,7 +1817,7 @@
           <tr class="bg-blue-50 font-extrabold text-blue-950 border-t-2 border-blue-200">
             <td class="py-2.5 px-3">TOTAL</td>
             <td class="py-2.5 px-3 text-center font-mono">${data.totalEkor > 0 ? formatAngkaEkor(data.totalEkor) : '-'}</td>
-            <td class="py-2.5 px-3 text-right">${data.tarifEkor > 0 ? formatRupiahDec(data.tarifEkor) : '-'}</td>
+            <td class="py-2.5 px-3 text-right text-xs">${uniqueTarifs.length > 1 ? 'Mix Tarif' : (uniqueTarifs[0] ? formatRupiahDec(uniqueTarifs[0]) : '-')}</td>
             <td class="py-2.5 px-3 text-right">${formatRupiahDec(data.grandTotal)}</td>
             <td class="py-2.5 px-3 text-center">${data.totalHadir} hadir</td>
             <td class="py-2.5 px-3"></td>
