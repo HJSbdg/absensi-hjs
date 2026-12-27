@@ -499,6 +499,13 @@
         <input id="invSsot" type="text" value="NEW Productivity HJS" class="w-full border rounded-lg px-3 py-2">
       </div>
     </div>
+    <div>
+  <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Logo Perusahaan (PNG/JPG)</label>
+  <div class="flex items-center gap-2">
+    <input id="invLogoInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleLogoUpload(this)" class="w-full text-xs border rounded-lg px-2 py-1.5 bg-white">
+    <button type="button" onclick="clearCustomLogo()" class="px-2 py-1.5 text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg whitespace-nowrap">Reset</button>
+  </div>
+</div>
 
     <div class="mt-4 flex flex-wrap justify-end gap-2">
       <button onclick="previewInvoiceKwitansiPDF()" class="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-sm shadow">
@@ -2599,9 +2606,9 @@ function buildInvoiceKwitansiDoc() {
         { content: '+' + fmtRpInv(v.ppn), styles: { halign: 'right' } }
       ],
       [
-        { content: 'TOTAL PEMBAYARAN / GRAND TOTAL', colSpan: 6, styles: { fontStyle: 'bold', halign: 'right', fillColor: [15, 23, 42], textColor: [255, 255, 255] } },
-        { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', halign: 'right', fillColor: [15, 23, 42], textColor: [255, 255, 255] } }
-      ]
+  { content: 'TOTAL PEMBAYARAN / GRAND TOTAL', colSpan: 6, styles: { fontStyle: 'bold', halign: 'right', fillColor: [254, 240, 138], textColor: [15, 23, 42] } },
+  { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', halign: 'right', fillColor: [254, 240, 138], textColor: [15, 23, 42] } }
+]
     ],
     headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 7.8, halign: 'center' },
     styles: { fontSize: 7.8, cellPadding: 2.2, textColor: [15, 23, 42], lineColor: [203, 213, 225] },
@@ -2669,7 +2676,10 @@ function buildInvoiceKwitansiDoc() {
       [{ content: 'Sudah Terima Dari', styles: { fontStyle: 'bold', cellWidth: 38, fillColor: [241, 245, 249] } }, klien],
       [{ content: 'Banyaknya Uang', styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } }, { content: v.terbilang, styles: { fontStyle: 'italic' } }],
       [{ content: 'Untuk Pembayaran', styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } }, `Tagihan ${uraian} (${dept}, Kode ${kode}) Periode ${periode} (${naker} Naker) sesuai Invoice No. ${noInv}.`],
-      [{ content: 'Jumlah Rupiah', styles: { fontStyle: 'bold', fillColor: [226, 232, 240] } }, { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', fontSize: 10, fillColor: [226, 232, 240] } }]
+      [
+  { content: 'Jumlah Rupiah', styles: { fontStyle: 'bold', fillColor: [254, 240, 138], textColor: [15, 23, 42] } },
+  { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', fontSize: 10, fillColor: [254, 240, 138], textColor: [15, 23, 42] } }
+]
     ]
   });
 
@@ -2748,6 +2758,47 @@ async function fillInvoiceGabungan() {
     alert('Gagal menarik data gabungan dari Cloud.');
     if (statusEl) statusEl.textContent = 'Gagal tarik gabungan';
   }
+}
+const INV_LOGO_KEY = 'hjs_invoice_custom_logo_v1';
+let customInvoiceLogo = localStorage.getItem(INV_LOGO_KEY) || '';
+
+function handleLogoUpload(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    customInvoiceLogo = e.target.result;
+    try {
+      localStorage.setItem(INV_LOGO_KEY, customInvoiceLogo);
+    } catch (err) {
+      alert('Ukuran gambar terlalu besar untuk disimpan di browser, tapi tetap bisa dipakai selama halaman ini terbuka.');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearCustomLogo() {
+  customInvoiceLogo = '';
+  localStorage.removeItem(INV_LOGO_KEY);
+  const el = document.getElementById('invLogoInput');
+  if (el) el.value = '';
+}
+
+function drawHjsLogo(doc, x, y, size) {
+  if (customInvoiceLogo) {
+    const imgType = customInvoiceLogo.includes('image/png') ? 'PNG' : 'JPEG';
+    doc.addImage(customInvoiceLogo, imgType, x, y, size, size, undefined, 'FAST');
+    return;
+  }
+  doc.setFillColor(15, 23, 42);
+  doc.roundedRect(x, y, size, size, 1.8, 1.8, 'F');
+  doc.setDrawColor(245, 158, 11);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(x + 0.6, y + 0.6, size - 1.2, size - 1.2, 1.3, 1.3, 'S');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(size * 0.48);
+  doc.text('JS', x + size / 2, y + size * 0.67, { align: 'center' });
 }
   </script>
 </body>
