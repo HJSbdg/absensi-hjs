@@ -1444,9 +1444,14 @@
         let rowTarif = 0;
         if (!rowIsSpo) {
           if (isAllMode) {
-            rowTarif = (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea])
-              ? Number(DEFAULT_TARIF_SK[currentCabang][rowArea])
-              : tarifInput;
+            const customRow = findCustomArea(rowArea);
+            if (customRow && customRow.tarif > 0) {
+              rowTarif = Number(customRow.tarif);
+            } else if (DEFAULT_TARIF_SK[currentCabang] && DEFAULT_TARIF_SK[currentCabang][rowArea]) {
+              rowTarif = Number(DEFAULT_TARIF_SK[currentCabang][rowArea]);
+            } else {
+              rowTarif = tarifInput;
+            }
           } else {
             rowTarif = tarifInput;
           }
