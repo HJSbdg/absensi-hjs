@@ -58,6 +58,9 @@
       <button onclick="switchTab('invoice')" id="tabBtnInvoice" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white">
         2. Rekap Upah Borongan & Invoice
       </button>
+      <button onclick="switchTab('kwitansi')" id="tabBtnKwitansi" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white">
+  3. Invoice & Kwitansi
+</button>
     </div>
   </header>
 
@@ -252,7 +255,7 @@
           </div>
         </div>
       </div>
-
+    
       <!-- ==================== KONTEN MODE BORONGAN ==================== -->
       <div id="panelBorongan" class="space-y-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -395,6 +398,100 @@
         </table>
       </div>
     </section>
+
+    <div id="tabInvoice" class="hidden space-y-4">
+  <div class="bg-white rounded-xl shadow p-5 border border-slate-200">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <h2 class="text-lg font-bold text-slate-800">Generator Invoice & Kwitansi (1 Halaman A4)</h2>
+      <button onclick="fillInvoiceFromRekap()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700">
+        Tarik Angka dari Rekap Aktif
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">No. Invoice</label>
+        <input id="invNo" type="text" value="02/HJS/Acc/MBU-B/XII/26" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Invoice</label>
+        <input id="invTgl" type="text" value="28 Desember 2026" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Departemen / Kode</label>
+        <input id="invDept" type="text" value="BONELES (Kode: 903)" class="w-full border rounded-lg px-3 py-2">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Kepada Yth.</label>
+        <input id="invKlien" type="text" value="PT MANDIRI AGRO SAMBAS — Cabang Kab. Bandung (MAS RPA Bandung)" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Periode Kerja</label>
+        <input id="invPeriode" type="text" value="1 - 27 Desember 2026" class="w-full border rounded-lg px-3 py-2">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Tagihan</label>
+        <input id="invUraian" type="text" value="Upah Borongan Boneles" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Naker (Orang)</label>
+        <input id="invNaker" type="number" value="0" class="w-full border rounded-lg px-3 py-2" oninput="updateInvoicePreview()">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Pokok Upah Kerja (Rp)</label>
+        <input id="invUpah" type="number" step="0.01" value="0" class="w-full border rounded-lg px-3 py-2 font-mono" oninput="updateInvoicePreview()">
+      </div>
+      <div class="grid grid-cols-3 gap-2 md:col-span-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Fee (%)</label>
+          <input id="invFeePct" type="number" step="0.1" value="6" class="w-full border rounded-lg px-2 py-2" oninput="updateInvoicePreview()">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">PPh 23 (%)</label>
+          <input id="invPphPct" type="number" step="0.1" value="2" class="w-full border rounded-lg px-2 py-2" oninput="updateInvoicePreview()">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">PPN (%)</label>
+          <input id="invPpnPct" type="number" step="0.1" value="11" class="w-full border rounded-lg px-2 py-2" oninput="updateInvoicePreview()">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Dibuat Oleh (Admin)</label>
+        <input id="invAdmin" type="text" value="Junaenni Januarizcha" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Disetujui Oleh (Direktur)</label>
+        <input id="invDirektur" type="text" value="Kusdiat" class="w-full border rounded-lg px-3 py-2">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Rekening Tujuan</label>
+        <input id="invRekening" type="text" value="BCA Cab. Serang A/C 541-123-8840" class="w-full border rounded-lg px-3 py-2">
+      </div>
+    </div>
+
+    <!-- Ringkasan Live -->
+    <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm space-y-1">
+      <div class="flex justify-between"><span>Fee Manajemen:</span><span id="prevFee" class="font-mono font-semibold">Rp0,00</span></div>
+      <div class="flex justify-between"><span>Total I (Upah + Fee):</span><span id="prevTotal1" class="font-mono font-semibold">Rp0,00</span></div>
+      <div class="flex justify-between text-red-600"><span>Potongan PPh 23 (dari Fee):</span><span id="prevPph" class="font-mono">-Rp0,00</span></div>
+      <div class="flex justify-between text-emerald-700"><span>Tambahan PPN (dari Fee):</span><span id="prevPpn" class="font-mono">+Rp0,00</span></div>
+      <div class="flex justify-between pt-2 border-t border-slate-300 text-base font-bold text-slate-900">
+        <span>GRAND TOTAL:</span><span id="prevGrand" class="font-mono">Rp0,00</span>
+      </div>
+      <div class="pt-1 text-xs italic text-slate-600">Terbilang: <span id="prevTerbilang">-</span></div>
+    </div>
+
+    <div class="mt-4 flex justify-end">
+      <button onclick="exportInvoiceKwitansiPDF()" class="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-sm shadow">
+        Export PDF Invoice & Kwitansi (A4)
+      </button>
+    </div>
+  </div>
+</div>
 
   </main>
 
@@ -1133,25 +1230,31 @@
     }
 
     function switchTab(tab) {
-      const isPersonel = tab === 'personel';
-      document.getElementById('viewPersonel').classList.toggle('hidden', !isPersonel);
-      document.getElementById('viewInvoice').classList.toggle('hidden', isPersonel);
+  const isPersonel = tab === 'personel';
+  const isRekap    = tab === 'invoice';
+  const isKwitansi = tab === 'kwitansi';
 
-      document.getElementById('tabBtnPersonel').className = isPersonel
-        ? 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg bg-slate-100 text-blue-950'
-        : 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white';
-      document.getElementById('tabBtnInvoice').className = !isPersonel
-        ? 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg bg-slate-100 text-blue-950'
-        : 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white';
+  document.getElementById('viewPersonel').classList.toggle('hidden', !isPersonel);
+  document.getElementById('viewInvoice').classList.toggle('hidden', !isRekap);
+  document.getElementById('tabInvoice').classList.toggle('hidden', !isKwitansi);
 
-      if (isPersonel) {
-        renderPersonelTable();
-      } else {
-        updateUnitLabelsUI();
-        renderRekap();
-        syncFromCloud();
-      }
-    }
+  const activeCls   = 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg bg-slate-100 text-blue-950';
+  const inactiveCls = 'px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white';
+
+  document.getElementById('tabBtnPersonel').className = isPersonel ? activeCls : inactiveCls;
+  document.getElementById('tabBtnInvoice').className  = isRekap ? activeCls : inactiveCls;
+  document.getElementById('tabBtnKwitansi').className = isKwitansi ? activeCls : inactiveCls;
+
+  if (isPersonel) {
+    renderPersonelTable();
+  } else if (isRekap) {
+    updateUnitLabelsUI();
+    renderRekap();
+    syncFromCloud();
+  } else if (isKwitansi) {
+    fillInvoiceFromRekap();
+  }
+}
 
     function isPersonelOnShiftToday(personel, todayLogs) {
       const pId = String(personel.id).trim();
@@ -2304,6 +2407,206 @@
     loadLocalForCabang();
     toggleSkemaUI();
     renderPersonelTable();
+
+    function fmtRpInv(n) {
+  return 'Rp' + Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function terbilangAngka(n) {
+  const satuan = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+  n = Math.floor(Math.abs(n));
+  if (n < 12) return satuan[n];
+  if (n < 20) return terbilangAngka(n - 10) + ' Belas';
+  if (n < 100) return terbilangAngka(Math.floor(n / 10)) + ' Puluh ' + terbilangAngka(n % 10);
+  if (n < 200) return 'Seratus ' + terbilangAngka(n - 100);
+  if (n < 1000) return terbilangAngka(Math.floor(n / 100)) + ' Ratus ' + terbilangAngka(n % 100);
+  if (n < 2000) return 'Seribu ' + terbilangAngka(n - 1000);
+  if (n < 1000000) return terbilangAngka(Math.floor(n / 1000)) + ' Ribu ' + terbilangAngka(n % 1000);
+  if (n < 1000000000) return terbilangAngka(Math.floor(n / 1000000)) + ' Juta ' + terbilangAngka(n % 1000000);
+  if (n < 1000000000000) return terbilangAngka(Math.floor(n / 1000000000)) + ' Miliar ' + terbilangAngka(n % 1000000000);
+  return '';
+}
+
+function terbilangRupiah(num) {
+  const rounded = Number(num || 0).toFixed(2);
+  const [bulatStr, desStr] = rounded.split('.');
+  const bulat = Number(bulatStr);
+  let res = (bulat === 0 ? 'Nol' : terbilangAngka(bulat).replace(/\s+/g, ' ').trim());
+  if (Number(desStr) > 0) {
+    const d1 = terbilangAngka(Number(desStr[0])) || 'Nol';
+    const d2 = terbilangAngka(Number(desStr[1])) || 'Nol';
+    res += ' Koma ' + d1 + ' ' + d2;
+  }
+  return res.replace(/\s+/g, ' ').trim() + ' Rupiah';
+}
+
+function calcInvoiceValues() {
+  const upah = Number(document.getElementById('invUpah').value) || 0;
+  const feePct = Number(document.getElementById('invFeePct').value) || 0;
+  const pphPct = Number(document.getElementById('invPphPct').value) || 0;
+  const ppnPct = Number(document.getElementById('invPpnPct').value) || 0;
+
+  const fee = upah * (feePct / 100);
+  const total1 = upah + fee;
+  const pph = fee * (pphPct / 100);
+  const ppn = fee * (ppnPct / 100);
+  const grand = total1 - pph + ppn;
+
+  return { upah, feePct, pphPct, ppnPct, fee, total1, pph, ppn, grand, terbilang: terbilangRupiah(grand) };
+}
+
+function updateInvoicePreview() {
+  const v = calcInvoiceValues();
+  document.getElementById('prevFee').textContent = fmtRpInv(v.fee);
+  document.getElementById('prevTotal1').textContent = fmtRpInv(v.total1);
+  document.getElementById('prevPph').textContent = '-' + fmtRpInv(v.pph);
+  document.getElementById('prevPpn').textContent = '+' + fmtRpInv(v.ppn);
+  document.getElementById('prevGrand').textContent = fmtRpInv(v.grand);
+  document.getElementById('prevTerbilang').textContent = v.terbilang;
+}
+
+function fillInvoiceFromRekap() {
+  if (typeof computeBoronganData === 'function') {
+    const data = computeBoronganData();
+    document.getElementById('invUpah').value = Number(data.grandTotal || 0).toFixed(2);
+    document.getElementById('invNaker').value = data.totalPersonel || 0;
+    document.getElementById('invPeriode').value = getPeriodeLabel();
+    document.getElementById('invKlien').value = currentCabang === 'banten'
+      ? 'PT MANDIRI AGRO SAMBAS — Wilayah Banten'
+      : 'PT MANDIRI AGRO SAMBAS — Cabang Kab. Bandung (MAS RPA Bandung)';
+  }
+  updateInvoicePreview();
+}
+
+function exportInvoiceKwitansiPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const v = calcInvoiceValues();
+
+  const noInv = document.getElementById('invNo').value.trim();
+  const tglInv = document.getElementById('invTgl').value.trim();
+  const dept = document.getElementById('invDept').value.trim();
+  const klien = document.getElementById('invKlien').value.trim();
+  const periode = document.getElementById('invPeriode').value.trim();
+  const uraian = document.getElementById('invUraian').value.trim();
+  const naker = document.getElementById('invNaker').value.trim();
+  const admin = document.getElementById('invAdmin').value.trim();
+  const direktur = document.getElementById('invDirektur').value.trim();
+  const rek = document.getElementById('invRekening').value.trim();
+
+  // === BAGIAN 1: INVOICE ===
+  doc.setFillColor(15, 23, 42);
+  doc.rect(14, 12, 182, 16, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text('PT HASNA JAYA SEJAHTERA', 18, 19);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Labour Supply & Manpower Outsourcing Service', 18, 24);
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('INVOICE', 192, 22, { align: 'right' });
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(9);
+  doc.autoTable({
+    startY: 32,
+    theme: 'grid',
+    styles: { fontSize: 8.5, cellPadding: 2 },
+    body: [
+      [{ content: 'Kepada Yth.', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, klien, { content: 'No. Invoice', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, noInv],
+      [{ content: 'Departemen', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, dept, { content: 'Tanggal', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, tglInv],
+      [{ content: 'Periode Kerja', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, periode, { content: 'Naker', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, naker + ' Orang']
+    ],
+    columnStyles: { 0: { cellWidth: 28 }, 1: { cellWidth: 70 }, 2: { cellWidth: 26 }, 3: { cellWidth: 58 } }
+  });
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 5,
+    theme: 'grid',
+    head: [['No', 'Uraian Tagihan / Departemen', 'Upah (Rp)', `Fee ${v.feePct}% (Rp)`, 'Total I (Rp)']],
+    body: [
+      ['1', uraian, fmtRpInv(v.upah), fmtRpInv(v.fee), fmtRpInv(v.total1)],
+      [{ content: `TOTAL I (UPAH KERJA + FEE MANAJEMEN ${v.feePct}%)`, colSpan: 4, styles: { fontStyle: 'bold', halign: 'right', fillColor: [226,232,240] } }, { content: fmtRpInv(v.total1), styles: { fontStyle: 'bold', fillColor: [226,232,240] } }],
+      [{ content: `Potongan PPh Pasal 23 (${v.pphPct}% x Fee ${fmtRpInv(v.fee)})`, colSpan: 4, styles: { halign: 'right' } }, '-' + fmtRpInv(v.pph)],
+      [{ content: `PPN (${v.ppnPct}% x Fee ${fmtRpInv(v.fee)})`, colSpan: 4, styles: { halign: 'right' } }, '+' + fmtRpInv(v.ppn)],
+      [{ content: 'TOTAL PEMBAYARAN / GRAND TOTAL', colSpan: 4, styles: { fontStyle: 'bold', halign: 'right', fillColor: [15,23,42], textColor: [255,255,255] } }, { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', fillColor: [15,23,42], textColor: [255,255,255] } }]
+    ],
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontSize: 8.5 },
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    columnStyles: { 0: { cellWidth: 10, halign: 'center' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' } }
+  });
+
+  let y = doc.lastAutoTable.finalY + 6;
+  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'italic');
+  doc.text('Terbilang: ' + v.terbilang, 14, y, { maxWidth: 182 });
+  y += 9;
+  doc.setFont('helvetica', 'bold');
+  doc.text('Pembayaran Transfer ke:', 14, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`${rek} a.n. PT HASNA JAYA SEJAHTERA`, 14, y + 4.5);
+
+  // Blok TTD Invoice
+  y += 14;
+  doc.text('Dibuat oleh,', 35, y, { align: 'center' });
+  doc.text('Disetujui oleh,', 155, y, { align: 'center' });
+  doc.text('PT HASNA JAYA SEJAHTERA', 35, y + 4, { align: 'center' });
+  doc.text('PT HASNA JAYA SEJAHTERA', 155, y + 4, { align: 'center' });
+  doc.setFont('helvetica', 'bold');
+  doc.text(admin, 35, y + 24, { align: 'center' });
+  doc.text(direktur, 155, y + 24, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.text('Administrasi', 35, y + 28, { align: 'center' });
+  doc.text('Direktur', 155, y + 28, { align: 'center' });
+
+  // Garis potong Kwitansi
+  y += 38;
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineDashPattern([2, 2], 0);
+  doc.line(14, y, 196, y);
+  doc.setLineDashPattern([], 0);
+
+  // === BAGIAN 2: KWITANSI / TANDA TERIMA ===
+  y += 8;
+  doc.setFillColor(15, 23, 42);
+  doc.rect(14, y, 182, 10, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('KWITANSI / TANDA TERIMA', 18, y + 6.5);
+  doc.setFontSize(9);
+  doc.text('No: ' + noInv, 192, y + 6.5, { align: 'right' });
+
+  doc.setTextColor(15, 23, 42);
+  doc.autoTable({
+    startY: y + 12,
+    theme: 'grid',
+    styles: { fontSize: 8.5, cellPadding: 2.5 },
+    body: [
+      [{ content: 'Sudah Terima Dari', styles: { fontStyle: 'bold', cellWidth: 42, fillColor: [241,245,249] } }, klien],
+      [{ content: 'Banyaknya Uang', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, { content: v.terbilang, styles: { fontStyle: 'italic' } }],
+      [{ content: 'Untuk Pembayaran', styles: { fontStyle: 'bold', fillColor: [241,245,249] } }, `Tagihan ${uraian} (${dept}) Periode ${periode} sesuai Invoice No. ${noInv}.`],
+      [{ content: 'Jumlah Rupiah', styles: { fontStyle: 'bold', fillColor: [226,232,240] } }, { content: fmtRpInv(v.grand), styles: { fontStyle: 'bold', fontSize: 10, fillColor: [226,232,240] } }]
+    ]
+  });
+
+  let yk = doc.lastAutoTable.finalY + 10;
+  doc.setFontSize(8.5);
+  doc.text('Yang Menerima,', 40, yk, { align: 'center' });
+  doc.text(`Bandung, ${tglInv}`, 155, yk, { align: 'center' });
+  doc.text('PT MANDIRI AGRO SAMBAS', 40, yk + 4, { align: 'center' });
+  doc.text('PT HASNA JAYA SEJAHTERA', 155, yk + 4, { align: 'center' });
+  doc.text('...............................', 40, yk + 24, { align: 'center' });
+  doc.setFont('helvetica', 'bold');
+  doc.text(direktur, 155, yk + 24, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.text('Finance / Bagian Terkait', 40, yk + 28, { align: 'center' });
+  doc.text('Direktur', 155, yk + 28, { align: 'center' });
+
+  doc.save(`Invoice_Kwitansi_${noInv.replace(/\//g, '-')}.pdf`);
+}
   </script>
 </body>
 </html>
