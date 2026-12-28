@@ -30,17 +30,17 @@
 
   <!-- Top Navbar -->
   <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col items-center text-center gap-3">
       <div>
         <span class="text-[11px] font-bold uppercase tracking-widest text-blue-300">PT Hasna Jaya Sejahtera</span>
         <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold">Database Personel, Absensi & Rekap Upah — MBU Bojong Soang</h1>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center justify-center gap-2">
         <select id="adminCabang" onchange="onAdminCabangChange()" class="bg-white text-slate-900 text-xs font-extrabold px-3 py-2 rounded-lg shadow border border-blue-300 outline-none">
           <option value="bandung">Cabang: BANDUNG</option>
           <option value="banten">Cabang: BANTEN</option>
         </select>
-        <span id="cloudStatus" class="text-xs bg-white/10 border border-white/15 px-3 py-1.5 rounded-lg text-blue-100">Belum sinkron</span>
+        <span id="cloudStatus" class="text-xs bg-white/10 border border-white/15 px-3 py-2 rounded-lg text-blue-100">Belum sinkron</span>
         <button onclick="syncFromCloud()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
           &#8635; Tarik Data HP (Cloud)
         </button>
