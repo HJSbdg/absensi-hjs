@@ -11,6 +11,31 @@
   <style>
     body { font-family: 'Inter', sans-serif; }
   </style>
+  <style>
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #f1f5f9;
+  }
+
+  /* Background header ala deep navy + subtle grid + amber/cyan glow */
+  .hjs-header-bg {
+    position: relative;
+    background-color: #060b19;
+    background-image:
+      radial-gradient(ellipse 65% 80% at 18% 0%, rgba(6, 182, 212, 0.22), transparent 65%),
+      radial-gradient(ellipse 55% 75% at 85% 15%, rgba(245, 158, 11, 0.18), transparent 60%),
+      linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+  }
+
+  /* Efek kaca untuk badge/kontrol di header */
+  .hjs-glass {
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
@@ -29,22 +54,38 @@
   </div>
 
   <!-- Top Navbar -->
-  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col items-center text-center gap-3">
-      <div>
-        <span class="text-[11px] font-bold uppercase tracking-widest text-blue-300">PT Hasna Jaya Sejahtera</span>
-        <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold">Database Personel, Absensi & Rekap Upah — MBU Bojong Soang</h1>
+  <header class="hjs-header-bg text-white shadow-lg border-b border-cyan-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col items-center text-center gap-3.5">
+
+      <!-- Logo + Brand -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-900/80 border border-amber-400/50 shadow-lg shadow-amber-500/10 flex items-center justify-center overflow-hidden p-1 shrink-0">
+          <!-- Ganti src dengan nama file logo kamu di repo (misal: logo-hjs.png) -->
+          <img id="headerLogoImg" src="logo-hjs.png" alt="Logo HJS"
+            onerror="this.classList.add('hidden'); document.getElementById('headerLogoFallback').classList.remove('hidden');"
+            class="w-full h-full object-contain">
+          <span id="headerLogoFallback" class="hidden font-extrabold text-amber-400 text-lg tracking-tight">HJS</span>
+        </div>
+
+        <div class="sm:text-left">
+          <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-300">PT Hasna Jaya Sejahtera</span>
+          <h1 id="headerTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug">
+            Database Personel, Absensi & Rekap Upah — MBU Bojong Soang
+          </h1>
+        </div>
       </div>
+
+      <!-- Kontrol Cabang & Cloud -->
       <div class="flex flex-wrap items-center justify-center gap-2">
-        <select id="adminCabang" onchange="onAdminCabangChange()" class="bg-white text-slate-900 text-xs font-extrabold px-3 py-2 rounded-lg shadow border border-blue-300 outline-none">
+        <select id="adminCabang" onchange="onAdminCabangChange()" class="bg-white text-slate-900 text-xs font-extrabold px-3 py-2 rounded-lg shadow border border-cyan-300/60 outline-none">
           <option value="bandung">Cabang: BANDUNG</option>
           <option value="banten">Cabang: BANTEN</option>
         </select>
-        <span id="cloudStatus" class="text-xs bg-white/10 border border-white/15 px-3 py-2 rounded-lg text-blue-100">Belum sinkron</span>
-        <button onclick="syncFromCloud()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
+        <span id="cloudStatus" class="hjs-glass text-xs px-3 py-2 rounded-lg text-cyan-100">Belum sinkron</span>
+        <button onclick="syncFromCloud()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
           &#8635; Tarik Data HP (Cloud)
         </button>
-        <button onclick="pushAllToCloud()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
+        <button onclick="pushAllToCloud()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition">
           &#9729; Simpan ke Cloud
         </button>
       </div>
@@ -59,13 +100,12 @@
         2. Rekap Upah Borongan & Invoice
       </button>
       <button onclick="switchTab('kwitansi')" id="tabBtnKwitansi" class="px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-lg text-blue-200 hover:text-white">
-  3. Invoice & Kwitansi
-</button>
+        3. Invoice & Kwitansi
+      </button>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-
     <!-- ==================== TAB 1: MASTER PERSONEL ==================== -->
     <section id="viewPersonel" class="space-y-5">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
